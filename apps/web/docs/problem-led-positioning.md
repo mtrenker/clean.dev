@@ -17,7 +17,7 @@ No "not just frontend" sentence, no new title, tag or years-per-stack claim.
 
 | Surface | What changed |
 | --- | --- |
-| Homepage hero | Headline states the purpose; lead names the role, the method and the range (React frontend to API, data model and platform). Supporting line, availability and CTAs unchanged |
+| Homepage hero | Headline states the purpose; lead names the role and the method (start from what users and the business need, get to the bottom of the problem, solve it with the team where it belongs). Superseded on 2026-12-04: no stack range in the lead (see "Storytelling and technical evidence"). Supporting line, availability and CTAs unchanged |
 | Homepage rail | "20+ years of experience" / "20+ Jahre Erfahrung" |
 | Homepage proof band | Heading "From POS frontend to CRM API"; lead adds the CRM backend extension and the unified-API consequence; personal ownership shows the shipped API and runtime config |
 | Homepage engagement log | Rows from Martin's `spotlight` curation (seven, newest first); Douglas context is the unified-API consequence |
@@ -138,7 +138,7 @@ origin as optional background. No measured improvement for people or businesses 
 
 | Surface | Purpose | Method | Origin |
 | --- | --- | --- | --- |
-| Homepage headline | "I improve digital systems and products for the people who work with and use them." / "Ich verbessere digitale Systeme und Produkte für die Menschen, die damit arbeiten und sie nutzen." | In the lead, with the role and the stack range | None |
+| Homepage headline | "I improve digital systems and products for the people who work with and use them." / "Ich verbessere digitale Systeme und Produkte für die Menschen, die damit arbeiten und sie nutzen." | In the lead, with the role and working with the team | None |
 | Homepage profile card note | Implied by the people named | "I understand a problem first, then find the best way to solve it, for the team that builds the product and the people who work with it." | Removed |
 | `/work` "What drives me" | First sentence | Second sentence | Last sentence, framed as where the problem-solving habit started |
 | CV page one and dossier summary (`work.about.p1/p2`) | Opens p1 | Second sentence of p1, then Douglas | One clause opening p2 ("My experience goes back to renting my first server as a teenager"), then the unchanged chronology |
@@ -146,6 +146,30 @@ origin as optional background. No measured improvement for people or businesses 
 The `/work` hero lead (method plus Douglas) is unchanged; the purpose sits beside it in the profile
 card. This supersedes the earlier direction that led with problem-solving and the earlier
 assumption that the origin story belonged in the motivation note.
+
+## Storytelling and technical evidence (Martin, 2026-12-04)
+
+Martin: "keep the storytelling and work references separated, in the first the stack isn't as
+important in the latter pretty much". He also found "React" in the hero lead weirdly specific.
+
+- Storytelling (hero lead and supporting line, profile card, situations, how I help, formats,
+  principles, questions) explains purpose, how Martin understands problems and how he works with
+  teams. It does not list implementation layers or a frontend-to-platform range. Architecture,
+  engineering and AI workflows stay named where they are the service; plain technical words are
+  fine, inventories are not.
+- Work references (proof band, engagement log, `/work`, Douglas case, CV, project data) keep the
+  specific projects, contributions, technologies and technical decisions. They carry the
+  cross-stack evidence the hero no longer lists, so "From POS frontend to CRM API" and the Douglas
+  copy stay as they are.
+- AI stays a distinct offering with its access, review and accountability substance.
+
+Applied: `home.hero.lead` ends "work with the team to solve it where it belongs" / "löse es mit
+dem Team dort, wo es hingehört", and the German lead drops "Hands-on-Mentalität" for "arbeite
+selbst mit". German `home.hero.supporting` reads "KI mit Augenmaß", and
+`home.questions.partTime.a` says "Die Mitarbeit im Team" instead of "Embedded-Engagements". The
+English supporting line is unchanged because the share card hard-codes it
+(`search-social-presentation-spec.md` 7.4); rewording it is a separate decision that includes the
+image.
 
 ## Open point
 
