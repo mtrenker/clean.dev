@@ -54,6 +54,47 @@ describe('sendContactEmail', () => {
     expect(email.html).not.toContain('<strong>Engagement type:</strong>');
   });
 
+  it.each([
+    'https://amazingleadgen.com/unsubscribe.aspx?d=clean.dev',
+    'https://boostleadgen.com/unsubscribe.aspx?d=clean.dev',
+    'http://rotating.example/unsubscribe.aspx?campaign=42&d=clean%2Edev&source=form',
+    '(https://rotating.example/unsubscribe.aspx?d=clean.dev).',
+  ])('tags the campaign link %s without dropping the message', async (link) => {
+    useIp(`campaign-${link}`);
+    const formData = requiredForm();
+    formData.set('message', `Our AI calls leads.\nOpt out here: ${link}`);
+
+    expect(await sendContactEmail({}, formData)).toEqual({ success: true });
+    expect(sendEmailMock).toHaveBeenCalledOnce();
+    expect(sendEmailMock).toHaveBeenCalledWith(expect.objectContaining({
+      to: 'info@clean.dev',
+      subject: '[Suspected spam] Project enquiry from Ada Lovelace',
+    }));
+    expect(sendEmailMock.mock.calls[0]?.[0].html).toContain(
+      `Our AI calls leads.<br />Opt out here: ${link.replace(/&/g, '&amp;')}`,
+    );
+  });
+
+  it.each([
+    'Help us build AI software: https://example.com/project',
+    'Help us fix our unsubscribe flow.',
+    'https://example.com/unsubscribe?d=clean.dev',
+    'https://example.com/unsubscribe.aspx?d=another.dev',
+    'https://example.com/unsubscribe.aspx?d=clean.dev.example.com',
+    'https://example.com/unsubscribe.aspx?next=clean.dev',
+    'https://[invalid]/unsubscribe.aspx?d=clean.dev',
+  ])('leaves unrelated content untagged: %s', async (message) => {
+    useIp(`ordinary-${message}`);
+    const formData = requiredForm();
+    formData.set('message', message);
+
+    expect(await sendContactEmail({}, formData)).toEqual({ success: true });
+    expect(sendEmailMock).toHaveBeenCalledOnce();
+    expect(sendEmailMock).toHaveBeenCalledWith(expect.objectContaining({
+      subject: 'Project enquiry from Ada Lovelace',
+    }));
+  });
+
   it('labels and escapes every optional value in a fully qualified enquiry', async () => {
     useIp('192.0.2.2');
     const formData = requiredForm();
