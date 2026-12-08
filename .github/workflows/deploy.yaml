@@ -78,6 +78,7 @@ jobs:
           pnpm exec vitest run --config vitest.config.ts
           src/test/a11y-design-tokens.test.ts
           src/app/blog/page.test.ts
+          src/app/contact/actions.test.ts
           src/app/contact/page.integration.test.tsx
           src/app/legal-pages.integration.test.tsx
           src/app/robots.test.ts

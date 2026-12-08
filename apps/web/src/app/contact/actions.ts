@@ -144,6 +144,18 @@ const getContactSchema = (locale: string) => {
   });
 };
 
+// This campaign rotates hostnames; identify it by its recipient-specific unsubscribe link.
+const hasCampaignUnsubscribeLink = (message: string): boolean =>
+  (message.match(/https?:\/\/[^\s<>"']+/gi) ?? []).some((candidate) => {
+    try {
+      const url = new URL(candidate.replace(/[.,;!?)\]]+$/, ''));
+      return url.pathname === '/unsubscribe.aspx'
+        && url.searchParams.get('d') === 'clean.dev';
+    } catch {
+      return false;
+    }
+  });
+
 const escapeHtml = (value: string): string => value
   .replace(/&/g, '&amp;')
   .replace(/</g, '&lt;')
@@ -203,6 +215,11 @@ export async function sendContactEmail(
     engagementType,
     budgetRange,
   } = parsed.data;
+
+  // Like the honeypot, silently discard matching spam before email delivery.
+  if (hasCampaignUnsubscribeLink(message)) {
+    return { success: true };
+  }
 
   try {
     const recipient = process.env.SMTP_FROM || process.env.SMTP_USER;
