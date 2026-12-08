@@ -59,20 +59,13 @@ describe('sendContactEmail', () => {
     'https://boostleadgen.com/unsubscribe.aspx?d=clean.dev',
     'http://rotating.example/unsubscribe.aspx?campaign=42&d=clean%2Edev&source=form',
     '(https://rotating.example/unsubscribe.aspx?d=clean.dev).',
-  ])('tags the campaign link %s without dropping the message', async (link) => {
+  ])('silently blocks the campaign link %s without sending email', async (link) => {
     useIp(`campaign-${link}`);
     const formData = requiredForm();
     formData.set('message', `Our AI calls leads.\nOpt out here: ${link}`);
 
     expect(await sendContactEmail({}, formData)).toEqual({ success: true });
-    expect(sendEmailMock).toHaveBeenCalledOnce();
-    expect(sendEmailMock).toHaveBeenCalledWith(expect.objectContaining({
-      to: 'info@clean.dev',
-      subject: '[Suspected spam] Project enquiry from Ada Lovelace',
-    }));
-    expect(sendEmailMock.mock.calls[0]?.[0].html).toContain(
-      `Our AI calls leads.<br />Opt out here: ${link.replace(/&/g, '&amp;')}`,
-    );
+    expect(sendEmailMock).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -83,7 +76,7 @@ describe('sendContactEmail', () => {
     'https://example.com/unsubscribe.aspx?d=clean.dev.example.com',
     'https://example.com/unsubscribe.aspx?next=clean.dev',
     'https://[invalid]/unsubscribe.aspx?d=clean.dev',
-  ])('leaves unrelated content untagged: %s', async (message) => {
+  ])('still sends unrelated content: %s', async (message) => {
     useIp(`ordinary-${message}`);
     const formData = requiredForm();
     formData.set('message', message);

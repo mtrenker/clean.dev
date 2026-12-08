@@ -144,8 +144,7 @@ const getContactSchema = (locale: string) => {
   });
 };
 
-// This campaign rotates hostnames. Tag its recipient-specific unsubscribe link,
-// rather than dropping messages that could be genuine enquiries quoting the spam.
+// This campaign rotates hostnames; identify it by its recipient-specific unsubscribe link.
 const hasCampaignUnsubscribeLink = (message: string): boolean =>
   (message.match(/https?:\/\/[^\s<>"']+/gi) ?? []).some((candidate) => {
     try {
@@ -217,6 +216,11 @@ export async function sendContactEmail(
     budgetRange,
   } = parsed.data;
 
+  // Like the honeypot, silently discard matching spam before email delivery.
+  if (hasCampaignUnsubscribeLink(message)) {
+    return { success: true };
+  }
+
   try {
     const recipient = process.env.SMTP_FROM || process.env.SMTP_USER;
     if (!recipient) {
@@ -229,7 +233,7 @@ export async function sendContactEmail(
 
     await sendEmail({
       to: recipient,
-      subject: `${hasCampaignUnsubscribeLink(message) ? '[Suspected spam] ' : ''}Project enquiry from ${subjectName}`,
+      subject: `Project enquiry from ${subjectName}`,
       html: [
         renderEmailRow('Name', name),
         renderEmailRow('Work email', email),
