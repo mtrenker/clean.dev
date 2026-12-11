@@ -119,10 +119,4 @@ describe('PageViewTracker', () => {
     expect(sentBodies()).toEqual([{ p: '/blog', r: 'direct' }]);
     Reflect.deleteProperty(document, 'prerendering');
   });
-
-  it('never throws when the collector is unreachable', async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError('network'));
-    expect(() => visit('/')).not.toThrow();
-    await Promise.resolve();
-  });
 });

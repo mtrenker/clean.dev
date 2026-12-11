@@ -90,7 +90,7 @@ func (h *IngestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || (mediaType != "application/json" && mediaType != "text/plain") {
+	if err != nil || mediaType != "application/json" {
 		h.reject(w, http.StatusUnsupportedMediaType)
 		return
 	}

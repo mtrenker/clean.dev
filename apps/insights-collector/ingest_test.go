@@ -119,6 +119,7 @@ func TestIngestRejectsAndCountsNothing(t *testing.T) {
 			r.Header.Set("Sec-Fetch-Site", "cross-site")
 		}),
 		"wrong content type": beacon(validBody, func(r *http.Request) { r.Header.Set("Content-Type", "application/x-www-form-urlencoded") }),
+		"plain text body":    beacon(validBody, func(r *http.Request) { r.Header.Set("Content-Type", "text/plain") }),
 		// Only exact catalog IDs count, never arbitrary paths or URLs.
 		"admin page":          beacon(`{"p":"/admin/insights","r":"search"}`),
 		"review token path":   beacon(`{"p":"/reviews/abc123","r":"search"}`),

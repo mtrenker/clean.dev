@@ -40,6 +40,12 @@ describe('page catalog', () => {
     expect(ids.some((id) => id.startsWith(ARTICLE_PREFIX))).toBe(false);
   });
 
+  it('only has post filenames the collector accepts as article slugs', () => {
+    // Mirrors articleSlugPattern in apps/insights-collector/config.go, which refuses to start otherwise.
+    const invalid = getAllPosts().map((post) => post.slug).filter((slug) => !/^[a-z0-9][a-z0-9-]{0,99}$/.test(slug));
+    expect(invalid).toEqual([]);
+  });
+
   it('adds every published article under its title', () => {
     const catalog = getPageCatalog();
     for (const post of getAllPosts()) {

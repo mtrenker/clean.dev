@@ -26,7 +26,9 @@ images:
 - name: ghcr.io/mtrenker/clean-dev-insights-collector
   newTag: sha-pending
 
-# Common labels applied to all resources
+# Common labels applied to all resources. app: clean-dev is on the website and
+# the insights collector alike, so label-based tooling (kubectl -l app=clean-dev,
+# log or metric queries) spans both; use component to tell them apart.
 commonLabels:
   app: clean-dev
   managed-by: argocd
