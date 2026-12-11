@@ -4,9 +4,11 @@ Counts views of the website's public pages as daily totals and serves an
 internal report to `/admin/insights`. Design and privacy rules:
 `apps/web/docs/site-insights-design.md`.
 
-**It is shipped disabled.** The Deployment has 0 replicas and no activation
-date, and the website flag `INSIGHTS_BEACON_ENABLED` is `"false"`. Nothing is
-counted until the activation steps below are done in reviewed changes.
+**It runs but counts nothing.** The Deployment has one replica and no
+activation date, and the website flag `INSIGHTS_BEACON_ENABLED` is `"false"`.
+The collector starts, answers probes and the report, and drops every view.
+Nothing is counted until the activation steps below are done in reviewed
+changes.
 
 | Port | Path | Who may call it |
 | --- | --- | --- |
@@ -58,6 +60,15 @@ one key, and the per-client limit acts as a second global one. This is safe,
 but popular days could drop views. What `X-Real-IP` contains depends on the
 ingress controller and any load balancer in front of it (proxy protocol,
 `use-forwarded-headers`). Verify it before you set the CIDRs.
+
+In production the `X-Real-IP` the ingress sends is a Cilium node address, not
+the visitor's, so trusting it would not limit per visitor.
+`INSIGHTS_TRUSTED_PROXY_CIDRS` is therefore empty on purpose. The limit then
+applies per ingress controller pod (two replicas at the time of writing): at
+most 30 counted views per minute through each, plus the global 50 per second.
+This is deliberately conservative. Raising it is a collector setting
+(`INSIGHTS_VIEWS_PER_CLIENT_PER_MINUTE`), not a reason to change the shared
+ingress configuration.
 
 ## Local development
 
@@ -126,42 +137,70 @@ database. Nothing in CI or Argo CD runs these steps.
    `k8s/kustomization.yaml`. The website reads `report-token` from the same
    Secret, and that reference is optional, so the site runs without it.
 
+## Running before activation
+
+The collector runs at one replica with `INSIGHTS_COLLECTION_STARTS_ON` and
+`INSIGHTS_TRUSTED_PROXY_CIDRS` empty and the beacon flag `"false"`, so the
+image pull, probes, database access, retention and the private report can be
+verified before anything is counted. Public `POST /beacon/v1/view` is
+reachable and answers a valid view with 204, but stores nothing.
+
+**Ordering.** Collector pods carry `app: clean-dev` too, so the website
+Service `clean-dev` selects `component: web` as well. It is in Argo CD sync
+wave -1 and the collector Deployment in wave 1, so Argo CD narrows the
+selector before it creates collector pods. `scripts/check-insights-manifests.sh`
+fails CI if the collector has replicas while the Service does not select
+`component: web` or does not sync in an earlier wave.
+
+**Preconditions, before merging the change that starts the collector:**
+
+- Every live pod the `clean-dev` Service selects already carries
+  `component: web`, so narrowing the selector drops no website endpoint.
+- The `insights-collector` Secret exists in `clean-dev` and its SealedSecret
+  is synced; without it the pod cannot start.
+
+**Check after it syncs:** website endpoints are web pods only; the collector
+is Ready; the report answers with the token and refuses a missing or wrong
+token and calls from unrelated pods; `site_insights.daily_views` gets no rows;
+logs show no request data or credentials. Record the results in step 2 of
+Activation.
+
 ## Activation
 
-Each step is a reviewed change. Step 1 has to be live before step 3.
+Each step is a reviewed change.
 
-1. **Website Service selector.** After the change that added
-   `component: web` to the website pods is deployed, add `component: web` to
-   the `clean-dev` Service selector. Until then that Service would also select
-   collector pods. `scripts/check-insights-manifests.sh` fails CI if the
-   collector gets replicas first.
+1. **Run the collector before activation** (section above).
 2. **Confirm the open facts.** Each item answers one of the `[activation: …]`
    placeholders in `privacy.siteStats.*` (English and German):
    - Legal basis, including whether TDDDG § 25 applies to the browser-side
      classification. "Cookieless" is not an automatic exemption.
    - Hosting provider, location and processors for the collector and its
      database.
-   - What the ingress records for `/beacon/v1/view`: confirm that
-     `enable-access-log: "false"` is honoured, and check for any controller,
-     load balancer or WAF logs, with their retention.
+   - What the ingress records for `/beacon/v1/view`. Observed: access
+     logging for the beacon Ingress is off. Still open: any other controller,
+     load balancer or WAF logs of that path, with their retention.
    - Backup retention for the `cleandev` database (the cluster spec configures
      no backups today; confirm that, or how long existing backups keep data).
-   - Error telemetry: the collector logs only error classes and hourly totals.
-     Check that nothing else ships request data.
-   - Internal isolation: the cluster enforces NetworkPolicy, the ingress
-     controller runs in the namespace labelled
-     `kubernetes.io/metadata.name: ingress-nginx`, and port 8081 is
-     unreachable from outside and from other pods.
-   - `X-Real-IP` semantics and the controller's pod CIDR for
-     `INSIGHTS_TRUSTED_PROXY_CIDRS`.
-   - Image pull: the manifests have no `imagePullSecrets`. The
-     `clean-dev-insights-collector` package on GHCR must be pullable by the
-     cluster (public like the website image, or a pull secret added), or the
-     pod cannot start.
-   - Probes under the NetworkPolicy: port 8080 admits only the ingress
-     namespace. Kubelet probes come from the node, which most CNIs allow, but
-     not all. Confirm with the policy enforced that the pod becomes Ready and
-     stays Ready.
+     Still open.
+   - Request and error telemetry: the collector logs only error classes and
+     hourly totals. Still open: what else records requests or errors, and
+     what the notice discloses about it.
+   - `X-Real-IP`: observed to be a Cilium node address, so
+     `INSIGHTS_TRUSTED_PROXY_CIDRS` stays empty (see "Client addresses").
+   - Checked by running the collector before activation, results to record
+     here:
+     - Internal isolation: the cluster enforces NetworkPolicy, the ingress
+       controller runs in the namespace labelled
+       `kubernetes.io/metadata.name: ingress-nginx`, and port 8081 is
+       unreachable from outside and from other pods.
+     - Image pull: the manifests have no `imagePullSecrets`. The
+       `clean-dev-insights-collector` package on GHCR must be pullable by the
+       cluster (public like the website image, or a pull secret added), or
+       the pod cannot start.
+     - Probes under the NetworkPolicy: port 8080 admits only the ingress
+       namespace. Kubelet probes come from the node, which most CNIs allow,
+       but not all. Confirm with the policy enforced that the pod becomes
+       Ready and stays Ready.
    - Objections by email: the totals cannot be linked to a person, so there
      is nothing to find or delete for one reader. Agree in the legal review
      how such a request is answered (for example, explaining this and
@@ -174,8 +213,8 @@ Each step is a reviewed change. Step 1 has to be live before step 3.
 3. **Turn it on**, in one change:
    - Replace every `[activation: …]` / `[Aktivierung: …]` placeholder with the
      confirmed facts, and update the privacy page's "Updated" date.
-   - Collector: `replicas: 1`, `INSIGHTS_COLLECTION_STARTS_ON` set to the
-     activation day, `INSIGHTS_TRUSTED_PROXY_CIDRS` from step 2.
+   - Collector: `INSIGHTS_COLLECTION_STARTS_ON` set to the activation day.
+     `INSIGHTS_TRUSTED_PROXY_CIDRS` stays empty unless step 2 changes.
    - Website: `INSIGHTS_BEACON_ENABLED: "true"`. A test fails while any
      placeholder remains.
 
@@ -210,9 +249,19 @@ No step here deletes data or changes the schema.
   set the same date again if collection restarts, so the retained totals
   reappear. The paused days then show as zeros although nothing was counted:
   record the pause dates alongside the change.
-- **Stop the collector:** set `replicas: 0`. Reading is unaffected. Retention
-  also stops, so anything older than 90 days must then be removed by running
-  the retention statement as `site_insights_ingest`:
+- **Stop the collector:** set `replicas: 0`, and change nothing else. Reading
+  the website is unaffected. Retention also stops, so do this only while
+  `site_insights.daily_views` has no rows (collection never activated). Once
+  totals exist, stop counting instead and keep the collector running, so
+  retention keeps deleting them. If it must stop anyway, remove anything older
+  than 90 days yourself by running the retention statement as
+  `site_insights_ingest`, and repeat it daily until the last counted day has
+  expired:
   `DELETE FROM site_insights.daily_views WHERE day < (now() AT TIME ZONE 'Europe/Berlin')::date - 89;`
+- **Keep the website Service selector** (`component: web`, sync wave -1) in
+  every rollback. Never revert the change that started the collector as a
+  whole: that would widen the selector in the same sync that stops the
+  collector, and website traffic could reach collector pods until they are
+  gone.
 - Dropping the schema, the roles or the data in any other way is a separate,
   explicitly authorized destructive action, not part of rollback.

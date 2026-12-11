@@ -1,17 +1,21 @@
-# Site insights collector (apps/insights-collector). Shipped disabled:
-# replicas 0 and no activation date. See apps/insights-collector/README.md
-# before changing either.
+# Site insights collector (apps/insights-collector). Runs one replica but
+# counts nothing while INSIGHTS_COLLECTION_STARTS_ON is empty: it starts,
+# answers probes and the report, and drops every view. Activation and rollback
+# steps: apps/insights-collector/README.md.
 #
 # Labels: commonLabels adds app: clean-dev to everything here, including
 # selectors. component: insights-collector keeps these Services off the
-# website pods. The web Service still selects only app: clean-dev, so it must
-# gain component: web before this Deployment runs any pod (CI checks this).
+# website pods, and the web Service selects component: web. Sync wave 1 makes
+# Argo CD create this Deployment only after that Service (wave -1) is applied
+# (scripts/check-insights-manifests.sh checks both).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: clean-dev-insights-collector
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
 spec:
-  replicas: 0
+  replicas: 1
   revisionHistoryLimit: 3
   selector:
     matchLabels:
@@ -46,8 +50,8 @@ spec:
             # Europe/Berlin date from which views are counted. Empty = not activated.
             - name: INSIGHTS_COLLECTION_STARTS_ON
               value: ""
-            # Pod network of the ingress controller, verified at activation.
-            # Empty = the X-Real-IP header is ignored (README.md, "Client addresses").
+            # Empty on purpose: the ingress sends a Cilium node address as X-Real-IP,
+            # so trusting it would not limit per visitor (README.md, "Client addresses").
             - name: INSIGHTS_TRUSTED_PROXY_CIDRS
               value: ""
             - name: INSIGHTS_ALLOWED_ORIGINS
@@ -153,7 +157,8 @@ spec:
                   name: ingest
 ---
 # Ingestion only from the ingress controller; the report only from website
-# pods. Requires a CNI that enforces NetworkPolicy (activation check).
+# pods. Requires a CNI that enforces NetworkPolicy (checked while the
+# collector runs before activation).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

@@ -16,6 +16,13 @@ web_pod_component=$(q 'select(.kind=="Deployment" and .metadata.name=="clean-dev
 if [ "$collector_replicas" != 0 ] && [ "$web_selector" != web ]; then
   fail "collector has $collector_replicas replicas but Service clean-dev does not select component: web yet"
 fi
+# Argo CD must narrow that selector before it starts collector pods.
+wave='.metadata.annotations["argocd.argoproj.io/sync-wave"] // "0"'
+web_wave=$(q "select(.kind==\"Service\" and .metadata.name==\"clean-dev\") | $wave")
+collector_wave=$(q "select(.kind==\"Deployment\" and .metadata.name==\"clean-dev-insights-collector\") | $wave")
+if [ "$collector_replicas" != 0 ] && ! [ "$web_wave" -lt "$collector_wave" ] 2>/dev/null; then
+  fail "Service clean-dev (sync wave $web_wave) must sync before the collector Deployment (sync wave $collector_wave)"
+fi
 for svc in clean-dev-insights-ingest clean-dev-insights-report; do
   [ "$(q "select(.kind==\"Service\" and .metadata.name==\"$svc\") | .spec.selector.component")" = insights-collector ] \
     || fail "$svc must select component: insights-collector"

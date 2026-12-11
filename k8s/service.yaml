@@ -1,7 +1,14 @@
+# Website Service. It selects component: web so it never routes to insights
+# collector pods, which also carry app: clean-dev (commonLabels). Sync wave -1
+# makes Argo CD apply this selector before the collector Deployment (wave 1).
+# Keep both on rollback: widening the selector while collector pods run would
+# send website traffic to them (apps/insights-collector/README.md).
 apiVersion: v1
 kind: Service
 metadata:
     name: clean-dev
+    annotations:
+        argocd.argoproj.io/sync-wave: "-1"
 spec:
     type: ClusterIP
     ports:
@@ -11,3 +18,4 @@ spec:
           name: http
     selector:
         app: clean-dev
+        component: web
