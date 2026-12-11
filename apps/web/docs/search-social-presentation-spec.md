@@ -917,6 +917,9 @@ nothing: the graph is public information already rendered on every public page.
 | 1 | omitted (indexable) | yes | one | yes | on that post | **no** (#84 threshold not met) |
 | 2 or more | omitted (indexable) | yes | one per post | yes | on every post | yes, when #84 restores it |
 
+> Superseded on 11 December 2026: Articles joins the navigation from one post. See
+> [article-graphics-and-share-cards.md](article-graphics-and-share-cards.md#articles-in-navigation).
+
 Two different thresholds are in play and they must not be confused:
 
 - the **indexing** threshold is **one** post, and it belongs to #91;

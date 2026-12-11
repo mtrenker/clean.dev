@@ -1,5 +1,6 @@
 import { getAllPosts } from '@/lib/blog';
 import { NextResponse } from 'next/server';
+import enMessages from '@/messages/en.json';
 
 export const GET = () => {
   const posts = getAllPosts();
@@ -10,7 +11,7 @@ export const GET = () => {
   <channel>
     <title>clean.dev | Martin Trenker</title>
     <link>${siteUrl}/blog</link>
-    <description>Writing on software architecture, clean code, team velocity, and AI integration.</description>
+    <description>${enMessages['blog.lead']}</description>
     <language>en</language>
     <atom:link href="${siteUrl}/blog/rss.xml" rel="self" type="application/rss+xml"/>
     ${posts

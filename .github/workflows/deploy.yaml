@@ -99,6 +99,13 @@ jobs:
           --grep "contact accessibility|profile role renders safely"
           --project=desktop-chromium
 
+      - name: Run blog and navigation browser checks
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test e2e/public-site.spec.ts
+          --grep "blog accessibility|/blog.* does not create horizontal scrolling|the mobile navigation fits|Articles is reachable"
+          --project=desktop-chromium --project=mobile-chromium
+
       - name: Run search and social browser checks
         working-directory: apps/web
         run: >-
@@ -175,28 +182,41 @@ jobs:
             -e ALLOWED_GITHUB_USERS=mtrenker \
             "$IMAGE_TAG")
           trap 'docker logs "$CONTAINER_ID"; docker rm -f "$CONTAINER_ID"' EXIT
+          ready=false
           for attempt in $(seq 1 30); do
             if curl --fail --silent --show-error http://127.0.0.1:3000/api/health; then
               echo; echo "healthy after ${attempt} attempt(s)"
-              curl --fail --silent --show-error http://127.0.0.1:3000/api/ready
-              for route in clients invoices invoices/retired time settings admin bill api/admin/migrate; do
-                status=$(curl --silent --show-error -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000/$route")
-                test "$status" = 404 || { echo "$route returned $status, expected 404" >&2; exit 1; }
-              done
-              test "$(curl --silent --show-error -X POST -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/admin/migrate)" = 404
-              docker exec "$CONTAINER_ID" sh -ec '
-                test ! -e /app/packages/db
-                test ! -e /app/packages/pm
-                test ! -e /app/node_modules/@cleandev/db
-                test ! -e /app/node_modules/@cleandev/pm
-                test ! -e /app/node_modules/pg
-              '
-              exit 0
+              ready=true
+              break
             fi
             sleep 1
           done
-          echo "server did not become healthy within 30s" >&2
-          exit 1
+          if [ "$ready" != true ]; then
+            echo "server did not become healthy within 30s" >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/ready
+          for route in clients invoices invoices/retired time settings admin bill api/admin/migrate; do
+            status=$(curl --silent --show-error -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000/$route")
+            test "$status" = 404 || { echo "$route returned $status, expected 404" >&2; exit 1; }
+          done
+          test "$(curl --silent --show-error -X POST -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/admin/migrate)" = 404
+          docker exec "$CONTAINER_ID" sh -ec '
+            test ! -e /app/packages/db
+            test ! -e /app/packages/pm
+            test ! -e /app/node_modules/@cleandev/db
+            test ! -e /app/node_modules/@cleandev/pm
+            test ! -e /app/node_modules/pg
+          '
+          # The published article and its share card must render from the built image.
+          ARTICLE=http://127.0.0.1:3000/blog/basalt-vs-framework-qwen4
+          curl --fail --silent --show-error --output /dev/null "$ARTICLE"
+          CARD_TYPE=$(curl --fail --silent --show-error --output /dev/null --write-out '%{content_type}' "$ARTICLE/share.png")
+          if [ "$CARD_TYPE" != image/png ]; then
+            echo "share card served as '$CARD_TYPE', expected image/png" >&2
+            exit 1
+          fi
+          echo "article and share card served"
 
       - name: Install Kustomize
         run: |

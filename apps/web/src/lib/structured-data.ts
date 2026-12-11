@@ -1,6 +1,6 @@
 import type { PostMeta } from '@/lib/blog';
 import { SOCIAL_PROFILES } from '@/lib/social-profiles';
-import { SITE_URL, SOCIAL_IMAGE_URL } from '@/lib/site-metadata';
+import { getArticleSocialImage, SITE_URL } from '@/lib/site-metadata';
 import enMessages from '@/messages/en.json';
 
 export const PERSON_ID = `${SITE_URL}/#martin-trenker`;
@@ -114,7 +114,7 @@ export const getArticleStructuredData = (post: PostMeta): Record<string, unknown
     url,
     headline: truncateHeadline(frontmatter.title),
     description: frontmatter.description,
-    image: SOCIAL_IMAGE_URL,
+    image: getArticleSocialImage(post.slug).url,
     datePublished: new Date(frontmatter.date).toISOString(),
     dateModified: new Date(frontmatter.updated ?? frontmatter.date).toISOString(),
     inLanguage: 'en',

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildArticleMetadata } from './site-metadata';
 import { SOCIAL_PROFILES } from './social-profiles';
 import {
   getArticleStructuredData,
@@ -69,6 +70,19 @@ describe('structured data', () => {
     expect(article.dateModified).toBe(article.datePublished);
     expect(JSON.stringify(article)).not.toContain('"sameAs"');
     expect(JSON.stringify(article)).not.toContain('"jobTitle"');
+  });
+
+  it('uses the same image as the article Open Graph metadata, with or without a share card', () => {
+    for (const slug of ['basalt-vs-framework-qwen4', 'delivery-reliability']) {
+      const post = { slug, frontmatter: { title: 'Title', description: 'Description', date: '2026-08-20' } };
+      const openGraphImages = buildArticleMetadata(post).openGraph?.images as Array<{ url: string }>;
+
+      expect(getArticleStructuredData(post).image).toBe(openGraphImages[0].url);
+    }
+    expect(getArticleStructuredData({
+      slug: 'basalt-vs-framework-qwen4',
+      frontmatter: { title: 'Title', description: 'Description', date: '2026-12-11' },
+    }).image).toBe('https://clean.dev/blog/basalt-vs-framework-qwen4/share.png');
   });
 
   it('serializes JSON-LD without script-breaking characters', () => {

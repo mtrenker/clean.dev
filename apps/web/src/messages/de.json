@@ -1,6 +1,7 @@
 {
   "nav.work": "Projekte",
   "nav.howIHelp": "Wie ich helfe",
+  "nav.articles": "Artikel",
   "nav.contact": "Kontakt",
   "nav.legal": "Impressum",
   "nav.privacy": "Datenschutz",
@@ -326,8 +327,8 @@
   "privacy.reviewFlow.linkedinNote": "Die LinkedIn-Identitätsverifizierung wird von LinkedIn Ireland Unlimited Company, Wilton Plaza, Wilton Place, Dublin 2, Irland, durchgeführt. LinkedIn verarbeitet Ihre Daten gemäß ihrer eigenen Datenschutzrichtlinie.",
   "blog.label": "Artikel / Notizen",
   "blog.heading": "Notizen aus der Arbeit.",
-  "blog.lead": "Texte über Embedded Transformation, Softwarearchitektur, Agile Delivery und KI-Einführung in echten Teams.",
-  "blog.note": "Alle Texte hier schreibe ich selbst. Ich nutze KI für Recherche, Kritik und Gegenfragen, nicht um die Haltung auszulagern.",
+  "blog.lead": "Persönliche Notizen zu Software und lokaler KI: kleine Experimente und was mir dabei aufgefallen ist.",
+  "blog.metadata.title": "Artikel | clean.dev",
   "blog.empty": "Noch keine Artikel. Die ersten Texte sind in Arbeit.",
   "blog.readPost": "Artikel lesen",
   "blog.back": "Alle Artikel",

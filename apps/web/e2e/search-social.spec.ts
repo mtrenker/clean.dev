@@ -31,7 +31,7 @@ const germanMetadata = [
   {
     path: '/blog',
     title: 'Artikel | clean.dev',
-    description: 'Notizen aus echten Projekten: Architektur, verlässliche Delivery und KI-Einführung, die Teams wirklich selbst verantworten können.',
+    description: 'Persönliche Notizen zu Software und lokaler KI: kleine Experimente und was mir dabei aufgefallen ist.',
   },
 ];
 
@@ -124,6 +124,18 @@ test('the empty blog stays out of the index', async ({ page }) => {
   await expect(page.locator('link[type="application/rss+xml"]')).toHaveCount(0);
 });
 
+test('the blog index lead, metadata and RSS channel share one description', async ({ page, request }) => {
+  await page.goto('/blog');
+  const description = await page.locator('meta[name="description"]').getAttribute('content');
+
+  expect(description).toBe('Personal notes on software and local AI: small experiments and what I noticed along the way.');
+  await expect(page.getByRole('main').getByText(description!, { exact: true })).toBeVisible();
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', description!);
+
+  const feed = await (await request.get('/blog/rss.xml')).text();
+  expect(feed).toContain(`<description>${description}</description>`);
+});
+
 test('a populated blog is indexable and advertises its feed', async ({ page }) => {
   test.skip(posts.length === 0, 'Activates when the first article is published.');
   await page.goto('/blog');
@@ -199,4 +211,41 @@ test('published articles expose complete metadata and Article structured data', 
   expect(article['@type']).toBe('Article');
   expect(article.author).toEqual({ '@id': 'https://clean.dev/#martin-trenker' });
   expect(article.publisher).toEqual({ '@id': 'https://clean.dev/#clean-dev' });
+});
+
+test('every article names one reachable share image in Open Graph, Twitter and JSON-LD', async ({ request }) => {
+  test.skip(posts.length === 0, 'Activates when the first article is published by #84.');
+
+  for (const post of posts) {
+    // Anonymous, cookie-less fetch of the server-rendered HTML, as a link unfurler sees it.
+    const html = await (await request.get(`/blog/${post.slug}`)).text();
+    const meta = (attribute: string, name: string) => {
+      const values = [...html.matchAll(new RegExp(`<meta ${attribute}="${name}" content="([^"]*)"`, 'g'))].map((match) => match[1]);
+      expect(values, `${post.slug} ${name}`).toHaveLength(1);
+      return values[0];
+    };
+    const ogImage = meta('property', 'og:image');
+    const articleJson = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)]
+      .map((match) => JSON.parse(match[1]))
+      .find((node) => node['@type'] === 'Article');
+
+    expect(ogImage).toMatch(/^https:\/\/clean\.dev\//);
+    expect(meta('name', 'twitter:image')).toBe(ogImage);
+    expect(articleJson.image).toBe(ogImage);
+    expect(meta('property', 'og:image:alt').length).toBeGreaterThan(0);
+    expect(meta('property', 'og:image:width')).toBe('1200');
+    expect(meta('property', 'og:image:height')).toBe('630');
+
+    const imageUrl = new URL(ogImage);
+    const response = await request.get(imageUrl.pathname + imageUrl.search);
+    const image = await response.body();
+    expect(response.status(), ogImage).toBe(200);
+    expect(response.headers()['content-type']).toContain('image/png');
+    expect(image.readUInt32BE(16)).toBe(1200);
+    expect(image.readUInt32BE(20)).toBe(630);
+  }
+});
+
+test('articles without a share card do not serve one', async ({ request }) => {
+  expect((await request.get('/blog/not-a-published-article/share.png')).status()).toBe(404);
 });

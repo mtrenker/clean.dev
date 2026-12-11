@@ -5,8 +5,9 @@ import { headers, cookies } from 'next/headers';
 import { createIntl } from 'react-intl';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import { ButtonLink, Card, SiteContainer, SiteSection, SiteShell, Tag } from '@/components/site/public-design';
+import { articleMdxComponents } from '@/components/blog/article-mdx-components';
 import { Link } from '@/components/ui/link';
-import { getAllPosts, getPostBySlug, formatPostDate } from '@/lib/blog';
+import { getAllPosts, getPostBySlug, formatPostDate, POST_LANG } from '@/lib/blog';
 import { getLocale, loadMessages } from '@/lib/locale';
 import { buildArticleMetadata } from '@/lib/site-metadata';
 import { getArticleStructuredData, serializeStructuredData } from '@/lib/structured-data';
@@ -45,20 +46,20 @@ const BlogPostPage: React.FC<Props> = async ({ params }) => {
       />
       <SiteSection>
         <SiteContainer narrow>
-          <Link href="/blog" className="mb-8 inline-flex font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--site-ink-mute)] transition hover:text-[var(--site-rust)]">
+          <Link href="/blog" className="mb-8 inline-flex font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--site-ink-sec)] transition hover:text-[var(--site-rust)]">
             ← {intl.formatMessage({ id: 'blog.back' })}
           </Link>
-          <time className="block font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-ink-mute)]" dateTime={post.frontmatter.date}>
+          <time className="block font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-ink-sec)]" dateTime={post.frontmatter.date}>
             {formatPostDate(post.frontmatter.date, locale)}
           </time>
-          <h1 className="mt-5 text-[clamp(2.7rem,7vw,5.4rem)] font-medium leading-[0.96] tracking-[-0.055em] text-[var(--site-ink)]">
+          <h1 lang={POST_LANG} className="mt-5 text-[clamp(2.7rem,7vw,5.4rem)] font-medium leading-[0.96] tracking-[-0.055em] text-[var(--site-ink)]">
             {post.frontmatter.title}
           </h1>
-          <p className="mt-7 max-w-3xl text-xl leading-8 text-[var(--site-ink-sec)] md:text-2xl md:leading-9">
+          <p lang={POST_LANG} className="mt-7 max-w-3xl text-xl leading-8 text-[var(--site-ink-sec)] md:text-2xl md:leading-9">
             {post.frontmatter.description}
           </p>
           {post.frontmatter.tags && post.frontmatter.tags.length > 0 && (
-            <div className="mt-6 flex flex-wrap gap-2">
+            <div lang={POST_LANG} className="mt-6 flex flex-wrap gap-2">
               {post.frontmatter.tags.map((tag) => <Tag key={tag}>{tag}</Tag>)}
             </div>
           )}
@@ -69,6 +70,7 @@ const BlogPostPage: React.FC<Props> = async ({ params }) => {
         <SiteContainer narrow>
           <Card className="p-6 md:p-10">
             <div
+              lang={POST_LANG}
               className={[
                 'prose prose-invert max-w-none',
                 'prose-headings:font-sans prose-headings:tracking-tight prose-headings:text-[var(--site-ink)]',
@@ -81,9 +83,12 @@ const BlogPostPage: React.FC<Props> = async ({ params }) => {
                 'prose-code:font-mono prose-code:text-sm prose-code:text-[var(--site-amber)]',
                 'prose-code:before:content-none prose-code:after:content-none',
                 'prose-pre:border prose-pre:border-[var(--site-rule)] prose-pre:bg-[var(--site-panel-deep)]',
+                'prose-th:align-top prose-th:text-[var(--site-ink)] prose-td:align-top prose-td:text-[var(--site-ink-sec)]',
+                'prose-thead:border-[var(--site-rule)] prose-tr:border-[var(--site-rule)]',
+                '[&_caption]:mb-2 [&_caption]:text-left [&_caption]:text-sm [&_caption]:leading-6 [&_caption]:text-[var(--site-ink-mute)]',
               ].join(' ')}
             >
-              <MDXRemote source={post.content} />
+              <MDXRemote source={post.content} components={articleMdxComponents} />
             </div>
           </Card>
         </SiteContainer>
@@ -91,7 +96,7 @@ const BlogPostPage: React.FC<Props> = async ({ params }) => {
 
       <SiteSection border={false}>
         <SiteContainer narrow className="flex flex-wrap items-center justify-between gap-4">
-          <Link href="/blog" className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--site-ink-mute)] transition hover:text-[var(--site-rust)]">
+          <Link href="/blog" className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--site-ink-sec)] transition hover:text-[var(--site-rust)]">
             ← {intl.formatMessage({ id: 'blog.back' })}
           </Link>
           <ButtonLink href="/contact">{intl.formatMessage({ id: 'blog.cta' })}</ButtonLink>

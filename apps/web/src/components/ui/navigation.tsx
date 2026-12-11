@@ -7,6 +7,11 @@ import { SocialIcon } from './social-icon';
 export interface NavigationItem {
   href: string;
   label: string;
+  /**
+   * Below `lg`, where the bottom pill has no room for a fourth item, show this
+   * item in the header instead. Desktop always shows every item in one pill.
+   */
+  compactPlacement?: 'header';
 }
 
 interface SocialLink {
@@ -31,6 +36,9 @@ export const AppNavigation: React.FC<AppNavigationProps> = ({
   rightSlot,
   className,
 }) => {
+  const headerItems = items.filter((item) => item.compactPlacement === 'header');
+  const pillItems = items.filter((item) => item.compactPlacement !== 'header');
+
   return (
     <>
       <header className={clsx('sticky top-0 z-50 border-b border-[var(--site-rule)] bg-[var(--site-bg)] backdrop-blur-md print:hidden', className)}>
@@ -38,9 +46,16 @@ export const AppNavigation: React.FC<AppNavigationProps> = ({
         <div className="mx-auto grid max-w-[90rem] grid-cols-[auto_1fr_auto] items-center gap-4 px-5 py-2.5 md:px-14">
           <div className="min-w-0 shrink-0">{brand}</div>
 
-          <nav aria-label="Main navigation" className="hidden justify-self-center lg:block">
-            <NavigationLinks items={items} variant="desktop" />
-          </nav>
+          <div className="justify-self-center">
+            <nav aria-label="Main navigation" className="hidden lg:block">
+              <NavigationLinks items={items} variant="desktop" />
+            </nav>
+            {headerItems.length > 0 ? (
+              <div className="lg:hidden">
+                <NavigationLinks items={headerItems} variant="header" />
+              </div>
+            ) : null}
+          </div>
 
           <div className="flex shrink-0 items-center justify-end gap-2 md:gap-3">
             {socialItems && socialItems.length > 0 ? (
@@ -67,7 +82,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = ({
       </header>
 
       <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-3 z-50 flex justify-center px-3 lg:hidden print:hidden">
-        <NavigationLinks items={items} variant="mobile" />
+        <NavigationLinks items={pillItems} variant="mobile" />
       </nav>
     </>
   );
