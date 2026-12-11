@@ -1,7 +1,4 @@
-/**
- * PROTOTYPE (design checkpoint): proposed /admin/insights composition.
- * Not routed; rendered only by blog-insights.stories.tsx with fixtures.
- */
+/** The /admin/insights composition accepted at the design checkpoint. */
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
 import { Card, DefinitionList, Eyebrow, SiteContainer, SiteSection, SiteShell } from '@/components/site/public-design';

@@ -5,9 +5,12 @@ import { headers, cookies } from 'next/headers';
 import { createIntl } from 'react-intl';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import { ButtonLink, Card, SiteContainer, SiteSection, SiteShell, Tag } from '@/components/site/public-design';
+import { auth } from 'auth';
 import { articleMdxComponents } from '@/components/blog/article-mdx-components';
+import { ArticleViewBeacon } from '@/components/insights/article-view-beacon';
 import { Link } from '@/components/ui/link';
 import { getAllPosts, getPostBySlug, formatPostDate, POST_LANG } from '@/lib/blog';
+import { isCollectionEnabled, isInsightsAdmin } from '@/lib/insights/config';
 import { getLocale, loadMessages } from '@/lib/locale';
 import { buildArticleMetadata } from '@/lib/site-metadata';
 import { getArticleStructuredData, serializeStructuredData } from '@/lib/structured-data';
@@ -31,13 +34,16 @@ const BlogPostPage: React.FC<Props> = async ({ params }) => {
   const post = getPostBySlug(slug);
   if (!post) notFound();
 
-  const [headerStore, cookieStore] = await Promise.all([headers(), cookies()]);
+  const [headerStore, cookieStore, session] = await Promise.all([headers(), cookies(), auth()]);
   const locale = getLocale(headerStore, cookieStore);
   const messages = await loadMessages(locale);
   const intl = createIntl({ locale, messages });
+  // The site owner's own reading is not counted.
+  const countView = isCollectionEnabled() && !isInsightsAdmin(session);
 
   return (
     <SiteShell>
+      {countView ? <ArticleViewBeacon articleId={post.slug} /> : null}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

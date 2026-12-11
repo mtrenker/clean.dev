@@ -1,11 +1,13 @@
 /**
- * PROTOTYPE FIXTURES. Invented numbers that stand in for the proposed collector
- * report. They are not measurements, and nothing here talks to a service.
+ * Storybook fixtures: invented numbers in the collector report's shape. They
+ * are not measurements, and nothing here talks to a service.
  * The fixture clock is 20 Jan 2027, so the one real article (published
  * 11 Dec 2026) has about six weeks of history. startedOn is the configured
  * activation date, independent of when the first view arrives.
  */
-import type { CollectorReport, PublishedArticle, RangeDays, ReferralCategory, ReportResult } from './insights-view';
+import type { ReferralCategory } from '@/lib/insights/referral';
+import type { CollectorReport, RangeDays, ReportResult } from '@/lib/insights/report-contract';
+import type { PublishedArticle } from './insights-view';
 
 export const FIXTURE_ARTICLES: PublishedArticle[] = [
   { id: 'basalt-vs-framework-qwen4', title: 'Qwen4 on two local setups: a quick speed test' },
@@ -113,9 +115,9 @@ const scenarios = {
   },
 } satisfies Record<string, Scenario>;
 
-export type FixtureScenario = keyof typeof scenarios | 'unavailable';
+export type FixtureScenario = keyof typeof scenarios | 'unavailable' | 'notConfigured';
 
 export const fixtureResult = (scenario: FixtureScenario, rangeDays: RangeDays): ReportResult =>
-  scenario === 'unavailable'
-    ? { ok: false, reason: 'timeout' }
-    : { ok: true, report: reportFor(scenarios[scenario], rangeDays) };
+  scenario === 'unavailable' ? { ok: false, reason: 'timeout' }
+    : scenario === 'notConfigured' ? { ok: false, reason: 'not-configured' }
+      : { ok: true, report: reportFor(scenarios[scenario], rangeDays) };

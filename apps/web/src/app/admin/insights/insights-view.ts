@@ -1,32 +1,9 @@
 /**
- * PROTOTYPE (design checkpoint, see docs/blog-insights-design.md).
- * Maps the proposed collector report onto render-ready dashboard values.
- * Not imported by any route.
+ * Maps the collector report onto render-ready dashboard values.
+ * See apps/web/docs/blog-insights-design.md for the states.
  */
-
-export type RangeDays = 7 | 30 | 90;
-export const RANGE_DAYS: RangeDays[] = [7, 30, 90];
-
-export type ReferralCategory = 'direct' | 'internal' | 'search' | 'social' | 'other';
-
-/** Proposed wire shape of GET /internal/v1/report (server-to-server only). */
-export type CollectorReport = {
-  range_days: RangeDays;
-  from: string;
-  to: string;
-  timezone: 'Europe/Berlin';
-  generated_at: string;
-  /** Configured activation date (INSIGHTS_COLLECTION_STARTS_ON), not the first recorded view. null = not activated. */
-  collection_started_on: string | null;
-  latest_view_day: string | null;
-  daily: Array<{ day: string; views: number }>;
-  articles: Array<{ id: string; views: number }>;
-  referrals: Array<{ category: ReferralCategory; views: number }>;
-};
-
-export type ReportResult =
-  | { ok: true; report: CollectorReport }
-  | { ok: false; reason: 'timeout' | 'error' };
+import type { ReferralCategory } from '@/lib/insights/referral';
+import { RANGE_DAYS, type CollectorReport, type RangeDays, type ReportResult } from '@/lib/insights/report-contract';
 
 export type PublishedArticle = { id: string; title: string };
 
@@ -78,6 +55,12 @@ export const REFERRAL_LABELS: Record<ReferralCategory, string> = {
   search: 'Search engines',
   social: 'Social networks',
   other: 'Other websites',
+};
+
+const UNAVAILABLE_MESSAGES: Record<Extract<ReportResult, { ok: false }>['reason'], string> = {
+  'not-configured': 'This deployment has no report service configured.',
+  timeout: 'The counting service did not answer within 2 seconds.',
+  error: 'The counting service answered with an error.',
 };
 
 const REFERRAL_ORDER: ReferralCategory[] = ['direct', 'internal', 'search', 'social', 'other'];
@@ -179,13 +162,7 @@ const latestLabel = (report: CollectorReport) => {
 
 export const toInsightsView = (result: ReportResult, published: PublishedArticle[], rangeDays: RangeDays): InsightsView => {
   if (!result.ok) {
-    return {
-      status: 'unavailable',
-      rangeDays,
-      message: result.reason === 'timeout'
-        ? 'The counting service did not answer within 2 seconds.'
-        : 'The counting service answered with an error.',
-    };
+    return { status: 'unavailable', rangeDays, message: UNAVAILABLE_MESSAGES[result.reason] };
   }
   const { report } = result;
   if (!report.collection_started_on) return { status: 'not-started', rangeDays };

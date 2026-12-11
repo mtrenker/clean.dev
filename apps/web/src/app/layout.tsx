@@ -10,12 +10,14 @@ import './globals.css';
 import { headers, cookies } from 'next/headers';
 import { createIntl } from 'react-intl';
 import { auth, signIn, signOut } from 'auth';
+import { RouteTracker } from '@/components/insights/route-tracker';
 import { IntlProviderWrapper } from '@/components/intl-provider';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { RouteScrollReset } from '@/components/route-scroll-reset';
 import { ThemeToggle } from '@/components/site/theme-toggle';
 import { AppFooter, AppNavigation, Link } from '@/components/ui';
 import { getAllPosts } from '@/lib/blog';
+import { isCollectionEnabled, isInsightsAdmin } from '@/lib/insights/config';
 import { getLocale, loadMessages } from '@/lib/locale';
 import { getSocialProfiles } from '@/lib/social-profiles';
 import { getSiteStructuredData, serializeStructuredData } from '@/lib/structured-data';
@@ -105,6 +107,7 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
       </head>
       <body className={`${fontSans.variable} ${fontMono.variable} ${fontSerif.variable} pb-20 font-sans antialiased lg:pb-0`}>
         <RouteScrollReset />
+        {isCollectionEnabled() ? <RouteTracker /> : null}
         <a
           href="#main-content"
           className="fixed left-2 top-2 z-[9999] -translate-y-20 rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground shadow-lg transition-transform focus:translate-y-0 print:hidden"
@@ -139,6 +142,14 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
             actionSlot={
               session ? (
                 <>
+                  {isInsightsAdmin(session) ? (
+                    <>
+                      <span aria-hidden="true" className="text-foreground/40">|</span>
+                      <Link href="/admin/insights" variant="muted" className="text-label text-xs">
+                        {intl.formatMessage({ id: 'nav.insights' })}
+                      </Link>
+                    </>
+                  ) : null}
                   <span aria-hidden="true" className="text-foreground/40">|</span>
                   <form action={async () => {
                     'use server';

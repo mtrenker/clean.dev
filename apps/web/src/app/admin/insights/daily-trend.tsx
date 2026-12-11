@@ -1,6 +1,6 @@
 'use client';
 
-/** PROTOTYPE: daily trend chart with a table alternative. Fixture-fed only. */
+/** Daily trend chart with a table alternative. */
 import { useState } from 'react';
 import clsx from 'clsx';
 import type { TrendDay } from './insights-view';
