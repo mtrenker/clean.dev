@@ -48,8 +48,21 @@ func run(logger *slog.Logger) error {
 		"trusted_proxy_networks", len(cfg.TrustedProxies))
 
 	stats := &ingestStats{}
+	limiter := NewLimiter(30, 10_000, 50)
+	go func() {
+		ticker := time.NewTicker(5 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-ticker.C:
+				limiter.Expire(now)
+			}
+		}
+	}()
 	ingest := &IngestHandler{
-		cfg: cfg, counter: store, limiter: NewLimiter(30, 10_000, 50),
+		cfg: cfg, counter: store, limiter: limiter,
 		now: time.Now, stats: stats, onError: throttledErrorLog(logger, "count not stored"),
 	}
 	report := &ReportHandler{cfg: cfg, reader: store, now: time.Now, onError: throttledErrorLog(logger, "report failed")}

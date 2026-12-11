@@ -83,10 +83,27 @@ func TestIngestCountsAValidViewOnTheBerlinDay(t *testing.T) {
 	}
 }
 
+// Firefox and Safari send Origin: null for the no-referrer beacon.
+func TestIngestCountsANoReferrerBeaconFromTheSameOrigin(t *testing.T) {
+	counter := &fakeCounter{}
+	req := beacon(validBody, func(r *http.Request) {
+		r.Header.Set("Origin", "null")
+		r.Header.Set("Sec-Fetch-Site", "same-origin")
+	})
+	if code := serve(newIngest(testConfig(), counter), req); code != http.StatusNoContent || len(counter.views) != 1 {
+		t.Fatalf("status %d, views %d", code, len(counter.views))
+	}
+}
+
 func TestIngestRejectsAndCountsNothing(t *testing.T) {
 	cases := map[string]*http.Request{
-		"foreign origin":      beacon(validBody, func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") }),
-		"missing origin":      beacon(validBody, func(r *http.Request) { r.Header.Del("Origin") }),
+		"foreign origin":    beacon(validBody, func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") }),
+		"missing origin":    beacon(validBody, func(r *http.Request) { r.Header.Del("Origin") }),
+		"null origin alone": beacon(validBody, func(r *http.Request) { r.Header.Set("Origin", "null") }),
+		"null origin, cross-site": beacon(validBody, func(r *http.Request) {
+			r.Header.Set("Origin", "null")
+			r.Header.Set("Sec-Fetch-Site", "cross-site")
+		}),
 		"wrong content type":  beacon(validBody, func(r *http.Request) { r.Header.Set("Content-Type", "application/x-www-form-urlencoded") }),
 		"unknown article":     beacon(`{"a":"not-an-article","r":"search"}`),
 		"unknown category":    beacon(`{"a":"basalt-vs-framework-qwen4","r":"newsletter"}`),
@@ -208,6 +225,14 @@ func TestLimiterBoundsKeysAndGlobalRate(t *testing.T) {
 	}
 	if l.Allow(netip.AddrFrom4([4]byte{198, 51, 100, 1}), now.Add(time.Minute)); l.trackedKeys() != 1 {
 		t.Fatalf("window did not reset, %d keys", l.trackedKeys())
+	}
+	l.Expire(now.Add(time.Minute + 30*time.Second))
+	if l.trackedKeys() != 1 {
+		t.Fatalf("expired keys from the current minute")
+	}
+	l.Expire(now.Add(2 * time.Minute))
+	if l.trackedKeys() != 0 {
+		t.Fatalf("%d addresses kept after their minute without traffic", l.trackedKeys())
 	}
 }
 

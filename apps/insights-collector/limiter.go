@@ -65,6 +65,17 @@ func (l *Limiter) Allow(key netip.Addr, now time.Time) bool {
 	return true
 }
 
+// Expire drops the address map once its minute has passed, even when no
+// request arrives to trigger the reset. main calls it every few seconds, so
+// no address stays in memory for much more than a minute.
+func (l *Limiter) Expire(now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !now.Truncate(time.Minute).Equal(l.window) {
+		clear(l.counts)
+	}
+}
+
 func (l *Limiter) trackedKeys() int {
 	l.mu.Lock()
 	defer l.mu.Unlock()

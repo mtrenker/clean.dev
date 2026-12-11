@@ -80,7 +80,7 @@ func (h *IngestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.reject(w, http.StatusMethodNotAllowed)
 		return
 	}
-	if !h.cfg.AllowedOrigins[r.Header.Get("Origin")] {
+	if !h.fromOwnPages(r) {
 		h.reject(w, http.StatusForbidden)
 		return
 	}
@@ -152,6 +152,20 @@ func decodeView(w http.ResponseWriter, r *http.Request) (viewRequest, int) {
 		return view, http.StatusBadRequest
 	}
 	return view, 0
+}
+
+// fromOwnPages accepts an allowlisted Origin. The beacon is sent with
+// referrerPolicy "no-referrer", for which the Fetch standard serializes the
+// Origin of a POST as "null" (Firefox and Safari do; Chromium sends the real
+// origin). Those browsers also send Sec-Fetch-Site, which pages cannot set, so
+// "null" is accepted only together with Sec-Fetch-Site: same-origin. Other
+// sites' pages stay refused; non-browser clients can forge either header.
+func (h *IngestHandler) fromOwnPages(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if h.cfg.AllowedOrigins[origin] {
+		return true
+	}
+	return origin == "null" && r.Header.Get("Sec-Fetch-Site") == "same-origin"
 }
 
 func (h *IngestHandler) drop(w http.ResponseWriter) {
