@@ -24,9 +24,9 @@ namespace: clean-dev
 # activation (apps/insights-collector/README.md).
 images:
 - name: ghcr.io/mtrenker/clean-dev
-  newTag: sha-2566efe
+  newTag: sha-4da2b0b
 - name: ghcr.io/mtrenker/clean-dev-insights-collector
-  newTag: sha-2566efe
+  newTag: sha-4da2b0b
 
 # Common labels applied to all resources. app: clean-dev is on the website and
 # the insights collector alike, so label-based tooling (kubectl -l app=clean-dev,
