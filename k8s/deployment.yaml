@@ -17,8 +17,8 @@ spec:
     metadata:
       labels:
         app: clean-dev
-        # The web Service selects this label, so it never routes to the
-        # insights collector pods in this namespace (k8s/service.yaml).
+        # The web Service selects this label, so it selects only website pods
+        # and not the insights collector pods in this namespace (k8s/service.yaml).
         component: web
     spec:
       securityContext:

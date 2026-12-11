@@ -66,7 +66,9 @@ the visitor's, so trusting it would not limit per visitor.
 `INSIGHTS_TRUSTED_PROXY_CIDRS` is therefore empty on purpose. The limit then
 applies per ingress controller pod (two replicas at the time of writing): at
 most 30 counted views per minute through each, plus the global 50 per second.
-This is deliberately conservative. Raising it is a collector setting
+This is deliberately conservative. Because all visitors behind one ingress
+pod share its limit, busy or abusive traffic can make the totals undercount.
+Raising it is a collector setting
 (`INSIGHTS_VIEWS_PER_CLIENT_PER_MINUTE`), not a reason to change the shared
 ingress configuration.
 
@@ -145,8 +147,11 @@ image pull, probes, database access, retention and the private report can be
 verified before anything is counted. Public `POST /beacon/v1/view` is
 reachable and answers a valid view with 204, but stores nothing.
 
-**Ordering.** Collector pods carry `app: clean-dev` too, so the website
-Service `clean-dev` selects `component: web` as well. It is in Argo CD sync
+**Ordering.** Collector pods carry `app: clean-dev` too, so a selector of
+`app: clean-dev` alone would select them as well. The collector declares no
+`http` port, which the website Service targets, so that overlap is not known
+to route website traffic to it. The website Service `clean-dev` still selects
+`component: web` to keep the two separate for good. It is in Argo CD sync
 wave -1 and the collector Deployment in wave 1, so Argo CD narrows the
 selector before it creates collector pods. `scripts/check-insights-manifests.sh`
 fails CI if the collector has replicas while the Service does not select
@@ -176,12 +181,14 @@ Each step is a reviewed change.
      classification. "Cookieless" is not an automatic exemption.
    - Hosting provider, location and processors for the collector and its
      database.
-   - What the ingress records for `/beacon/v1/view`. Observed: access
-     logging for the beacon Ingress is off. Still open: any other controller,
-     load balancer or WAF logs of that path, with their retention.
-   - Backup retention for the `cleandev` database (the cluster spec configures
-     no backups today; confirm that, or how long existing backups keep data).
-     Still open.
+   - What the ingress records for `/beacon/v1/view`. Observed 2026-12-11:
+     access logging for the beacon Ingress is off. Promtail ships the ingress
+     controller pod logs to the cluster's own Loki, which has no retention
+     period configured. Still open: any load balancer, WAF or external
+     CrowdSec and other security telemetry, with their retention.
+   - Backup retention for the `cleandev` database. Observed 2026-12-11: no
+     CloudNativePG or other Kubernetes-managed backups were found. Still open:
+     backups on the hosting provider's side.
    - Request and error telemetry: the collector logs only error classes and
      hourly totals. Still open: what else records requests or errors, and
      what the notice discloses about it.
@@ -259,9 +266,9 @@ No step here deletes data or changes the schema.
   expired:
   `DELETE FROM site_insights.daily_views WHERE day < (now() AT TIME ZONE 'Europe/Berlin')::date - 89;`
 - **Keep the website Service selector** (`component: web`, sync wave -1) in
-  every rollback. Never revert the change that started the collector as a
-  whole: that would widen the selector in the same sync that stops the
-  collector, and website traffic could reach collector pods until they are
-  gone.
+  every rollback, and stop the collector only by scaling it down. Never
+  revert the change that started the collector as a whole: that would widen
+  the selector again in the same sync that stops the collector, so it would
+  select collector pods until they are gone.
 - Dropping the schema, the roles or the data in any other way is a separate,
   explicitly authorized destructive action, not part of rollback.
