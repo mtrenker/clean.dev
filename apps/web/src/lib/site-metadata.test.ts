@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildArticleMetadata, buildRouteMetadata, ROUTES } from './site-metadata';
+import { ARTICLE_SHARE_CARDS, buildArticleMetadata, buildRouteMetadata, ROUTES } from './site-metadata';
 import type { Locale } from './locale';
 
 const expected = {
@@ -20,8 +20,8 @@ const expected = {
     de: ['Projektanfrage | clean.dev', 'Schicken Sie Martin Trenker den Kontext Ihres Projekts oder buchen Sie ein Erstgespräch. Direkte Einschätzung zur Passung, kein Verkaufsgespräch.', 'Projektanfrage'],
   },
   blog: {
-    en: ['Articles | clean.dev', 'Notes from inside real engagements: architecture, delivery reliability, and AI adoption that teams can actually own.', 'Articles'],
-    de: ['Artikel | clean.dev', 'Notizen aus echten Projekten: Architektur, verlässliche Delivery und KI-Einführung, die Teams wirklich selbst verantworten können.', 'Artikel'],
+    en: ['Articles | clean.dev', 'Personal notes on software and local AI: small experiments and what I noticed along the way.', 'Articles'],
+    de: ['Artikel | clean.dev', 'Persönliche Notizen zu Software und lokaler KI: kleine Experimente und was mir dabei aufgefallen ist.', 'Artikel'],
   },
   imprint: {
     en: ['Imprint | clean.dev', 'Legal information and imprint according to German law (§ 5 TMG).', 'Imprint | clean.dev'],
@@ -115,5 +115,35 @@ describe('site metadata', () => {
     expect(openGraph.publishedTime).toBe('2026-08-20T00:00:00.000Z');
     expect(openGraph.modifiedTime).toBe('2026-08-22T00:00:00.000Z');
     expect(openGraph.authors).toEqual(['Martin Trenker']);
+    expect(openGraph.images).toEqual([{
+      url: 'https://clean.dev/opengraph-image',
+      width: 1200,
+      height: 630,
+      alt: 'clean.dev share card: Martin Trenker, Technical Lead and Solutions Architect, Munich and remote DACH.',
+    }]);
+    expect((metadata.twitter as Record<string, unknown>).images).toEqual([{
+      url: 'https://clean.dev/opengraph-image',
+      alt: 'clean.dev share card: Martin Trenker, Technical Lead and Solutions Architect, Munich and remote DACH.',
+    }]);
+  });
+
+  it('uses an article share card for Open Graph and Twitter when the article has one', () => {
+    const slug = 'basalt-vs-framework-qwen4';
+    const metadata = buildArticleMetadata({
+      slug,
+      frontmatter: { title: 'Qwen4 speed test', description: 'A note.', date: '2026-12-11' },
+    });
+    const alt = ARTICLE_SHARE_CARDS[slug].alt;
+
+    expect((metadata.openGraph as Record<string, unknown>).images).toEqual([{
+      url: `https://clean.dev/blog/${slug}/share.png`,
+      width: 1200,
+      height: 630,
+      alt,
+    }]);
+    expect((metadata.twitter as Record<string, unknown>).images).toEqual([{
+      url: `https://clean.dev/blog/${slug}/share.png`,
+      alt,
+    }]);
   });
 });

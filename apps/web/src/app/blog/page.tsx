@@ -4,7 +4,7 @@ import { headers, cookies } from 'next/headers';
 import { createIntl } from 'react-intl';
 import { Card, PageHero, SiteContainer, SiteSection, SiteShell, Tag } from '@/components/site/public-design';
 import { Link } from '@/components/ui/link';
-import { getAllPosts, formatPostDate } from '@/lib/blog';
+import { getAllPosts, formatPostDate, POST_LANG } from '@/lib/blog';
 import { getLocale, loadMessages } from '@/lib/locale';
 import { buildRouteMetadata, SITE_URL } from '@/lib/site-metadata';
 
@@ -41,14 +41,6 @@ const BlogPage: React.FC = async () => {
         lead={intl.formatMessage({ id: 'blog.lead' })}
       />
 
-      <SiteSection>
-        <SiteContainer narrow>
-          <Card className="border-l-4 border-l-[var(--site-rust)] p-5 font-mono text-sm leading-7 text-[var(--site-ink-sec)]">
-            {intl.formatMessage({ id: 'blog.note' })}
-          </Card>
-        </SiteContainer>
-      </SiteSection>
-
       <SiteSection border={false}>
         <SiteContainer narrow>
           {posts.length === 0 ? (
@@ -63,14 +55,14 @@ const BlogPage: React.FC = async () => {
                     <time className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-ink-mute)]" dateTime={post.frontmatter.date}>
                       {formatPostDate(post.frontmatter.date, locale)}
                     </time>
-                    <h2 className="mt-4 text-3xl font-medium tracking-[-0.03em] text-[var(--site-ink)] md:text-4xl">
-                      <Link href={`/blog/${post.slug}`} className="transition hover:text-[var(--site-rust)]">
+                    <h2 lang={POST_LANG} className="mt-4 text-3xl font-medium tracking-[-0.03em] text-[var(--site-ink)] md:text-4xl">
+                      <Link href={`/blog/${post.slug}`} className="text-[var(--site-ink)] transition hover:text-[var(--site-rust)]">
                         {post.frontmatter.title}
                       </Link>
                     </h2>
-                    <p className="mt-4 max-w-3xl leading-7 text-[var(--site-ink-sec)]">{post.frontmatter.description}</p>
+                    <p lang={POST_LANG} className="mt-4 max-w-3xl leading-7 text-[var(--site-ink-sec)]">{post.frontmatter.description}</p>
                     {post.frontmatter.tags && post.frontmatter.tags.length > 0 && (
-                      <div className="mt-5 flex flex-wrap gap-2">
+                      <div lang={POST_LANG} className="mt-5 flex flex-wrap gap-2">
                         {post.frontmatter.tags.map((tag) => <Tag key={tag}>{tag}</Tag>)}
                       </div>
                     )}

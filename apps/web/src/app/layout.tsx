@@ -15,6 +15,7 @@ import { LanguageSwitcher } from '@/components/language-switcher';
 import { RouteScrollReset } from '@/components/route-scroll-reset';
 import { ThemeToggle } from '@/components/site/theme-toggle';
 import { AppFooter, AppNavigation, Link } from '@/components/ui';
+import { getAllPosts } from '@/lib/blog';
 import { getLocale, loadMessages } from '@/lib/locale';
 import { getSocialProfiles } from '@/lib/social-profiles';
 import { getSiteStructuredData, serializeStructuredData } from '@/lib/structured-data';
@@ -82,6 +83,10 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
   const messages = await loadMessages(locale);
   const intl = createIntl({ locale, messages });
   const socialLinks = getSocialProfiles(intl);
+  // Articles is linked only once a post exists (docs/article-graphics-and-share-cards.md).
+  const articlesLink = getAllPosts().length > 0
+    ? { href: '/blog', label: intl.formatMessage({ id: 'nav.articles' }) }
+    : null;
 
   return (
     <html lang={locale}>
@@ -119,6 +124,7 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
             items={[
               { href: '/work', label: intl.formatMessage({ id: 'nav.work' }) },
               { href: '/#how-i-help', label: intl.formatMessage({ id: 'nav.howIHelp' }) },
+              ...(articlesLink ? [{ ...articlesLink, compactPlacement: 'header' as const }] : []),
               { href: '/contact', label: intl.formatMessage({ id: 'nav.contact' }) },
             ]}
             rightSlot={(
@@ -165,6 +171,7 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
             }
             copyright={intl.formatMessage({ id: 'footer.copyright' }, { year: new Date().getFullYear() })}
             links={[
+              ...(articlesLink ? [articlesLink] : []),
               { href: '/contact', label: intl.formatMessage({ id: 'nav.contact' }) },
               { href: '/imprint', label: intl.formatMessage({ id: 'nav.legal' }) },
               { href: '/privacy', label: intl.formatMessage({ id: 'nav.privacy' }) },

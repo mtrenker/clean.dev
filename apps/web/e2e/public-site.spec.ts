@@ -4,6 +4,8 @@ import { getAllPosts } from '../src/lib/blog';
 
 const posts = getAllPosts();
 const publicRoutes = ['/', '/work', '/work/ai-assisted-engineering', '/contact', '/blog', '/imprint', '/privacy', '/workflow-simulator'];
+const articleRoutes = posts.map((post) => `/blog/${post.slug}`);
+const blogRoutes = posts.length > 0 ? ['/blog', ...articleRoutes] : [];
 const siteThemes = ['dark', 'light'] as const;
 const protonBookingUrl = 'https://calendar.proton.me/bookings#gr6YDfkOKjAMY1niO0UPh2HmFBm4FnVWYJaeshmt0IM=';
 
@@ -46,6 +48,62 @@ test.describe('public site accessibility', () => {
   }
 });
 
+test.describe('blog accessibility', () => {
+  for (const route of blogRoutes) {
+    for (const theme of siteThemes) {
+      test(`${route} has no automatically detectable WCAG A/AA violations in ${theme} theme`, async ({ page }) => {
+        await useSiteTheme(page, theme);
+        await page.goto(route);
+        await expect(page.locator('html')).toHaveAttribute('data-site-theme', theme);
+
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .disableRules(['landmark-unique'])
+          .analyze();
+
+        expect(results.violations).toEqual([]);
+      });
+    }
+  }
+
+  test('English post text is marked as English inside the German shell', async ({ page }) => {
+    test.skip(posts.length === 0, 'Needs a post.');
+    const post = posts[0];
+    await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'de', domain: '127.0.0.1', path: '/' }]);
+    const langOf = (locator: import('@playwright/test').Locator) => locator.first().evaluate((element) => (
+      element.closest('[lang]')?.getAttribute('lang')
+    ));
+
+    await page.goto(`/blog/${post.slug}`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    const main = page.getByRole('main');
+    expect(await langOf(main.getByRole('heading', { level: 1, name: post.frontmatter.title }))).toBe('en');
+    expect(await langOf(main.getByText(post.frontmatter.description, { exact: true }))).toBe('en');
+    expect(await langOf(main.locator('.prose p'))).toBe('en');
+    expect(await langOf(main.locator('time'))).toBe('de');
+    expect(await langOf(main.getByRole('link', { name: /alle artikel/i }))).toBe('de');
+    expect(await langOf(page.getByRole('banner').getByRole('link', { name: 'Artikel', exact: true }))).toBe('de');
+
+    await page.goto('/blog');
+    expect(await langOf(main.getByRole('heading', { level: 2, name: post.frontmatter.title }))).toBe('en');
+    expect(await langOf(main.getByText(post.frontmatter.description, { exact: true }))).toBe('en');
+    expect(await langOf(main.locator('time'))).toBe('de');
+    expect(await langOf(main.getByText('Artikel lesen', { exact: true }))).toBe('de');
+  });
+
+  test('the Qwen4 article renders its response time figure with labelled values', async ({ page }) => {
+    test.skip(!articleRoutes.includes('/blog/basalt-vs-framework-qwen4'), 'Article not present.');
+    await page.goto('/blog/basalt-vs-framework-qwen4');
+
+    const figure = page.getByRole('figure', { name: /time to a complete answer, per task/i });
+    await expect(figure).toBeVisible();
+    await expect(figure.getByRole('listitem').filter({ hasText: /llama\.cpp\s*[\d.]+ s/i })).toHaveCount(5);
+    await expect(figure).toContainText('17.4 s');
+    await expect(figure).toContainText('0.45 s');
+    await expect(figure).toContainText(/hardware, weights and engine all differ/i);
+  });
+});
+
 test.describe('public site branding', () => {
   test('serves clean.dev favicon metadata and assets', async ({ page }) => {
     await page.goto('/');
@@ -74,7 +132,7 @@ test.describe('public site branding', () => {
 });
 
 test.describe('public site mobile friendliness', () => {
-  for (const route of publicRoutes) {
+  for (const route of [...publicRoutes, ...articleRoutes]) {
     test(`${route} does not create horizontal scrolling`, async ({ page }) => {
       await page.goto(route);
 
@@ -101,27 +159,83 @@ test.describe('public site mobile friendliness', () => {
     }
   });
 
-  test('the three-item navigation fits the narrowest supported width', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
+  test('the mobile navigation fits narrow widths in English and German', async ({ page }) => {
+    // Below lg the bottom pill keeps three items and Articles sits in the header
+    // (docs/article-graphics-and-share-cards.md). Measured on an article, so the
+    // wider active Articles item is the one that has to fit.
+    const route = articleRoutes[0] ?? '/';
+    const articlesLabel = { en: 'Articles', de: 'Artikel' } as const;
+
+    for (const locale of ['en', 'de'] as const) {
+      await page.context().addCookies([{ name: 'NEXT_LOCALE', value: locale, domain: '127.0.0.1', path: '/' }]);
+      for (const width of [320, 360, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(route);
+
+        const layout = await page.evaluate(() => {
+          const documentElement = document.documentElement;
+          const box = (element: Element | null | undefined) => element?.getBoundingClientRect();
+          const header = document.querySelector('header');
+          const brand = box(header?.querySelector('a[href="/"] span'));
+          const controls = box(header?.querySelector('button'));
+          const pill = box(document.querySelector('nav.fixed[aria-label="Main navigation"] > ul'));
+
+          return {
+            overflow: documentElement.scrollWidth - documentElement.clientWidth,
+            availableWidth: documentElement.clientWidth - 24,
+            pillWidth: pill?.width,
+            pillItems: document.querySelectorAll('nav.fixed[aria-label="Main navigation"] a').length,
+            brandRight: brand?.right,
+            brandWidth: brand?.width,
+            controlsLeft: controls?.left,
+          };
+        });
+
+        expect(layout.overflow, `${locale} ${width}`).toBeLessThanOrEqual(1);
+        expect(layout.pillItems, `${locale} ${width}`).toBe(3);
+        expect(layout.pillWidth!, `${locale} ${width}`).toBeLessThanOrEqual(layout.availableWidth);
+
+        if (posts.length === 0) continue;
+        const articles = page.getByRole('banner').getByRole('link', { name: articlesLabel[locale], exact: true });
+        await expect(articles).toBeVisible();
+        await expect(articles).toHaveAttribute('aria-current', 'page');
+        const target = (await articles.boundingBox())!;
+        expect(target.height, `${locale} ${width}`).toBeGreaterThanOrEqual(40);
+        expect(layout.brandWidth, `${locale} ${width} brand is not squeezed`).toBeGreaterThanOrEqual(32);
+        expect(target.x, `${locale} ${width}`).toBeGreaterThanOrEqual(layout.brandRight!);
+        expect(target.x + target.width, `${locale} ${width}`).toBeLessThanOrEqual(layout.controlsLeft!);
+      }
+    }
+  });
+
+  test('Articles is reachable from the navigation and footer by pointer and keyboard', async ({ page }) => {
+    test.skip(posts.length === 0, 'Articles is only linked once a post exists.');
+    const articleTitle = posts[0].frontmatter.title;
+    const navigationArticles = page.getByRole('banner').getByRole('link', { name: 'Articles', exact: true });
+
     await page.goto('/');
-    await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'de', url: page.url() }]);
-    await page.reload();
+    await expect(navigationArticles).not.toHaveAttribute('aria-current', 'page');
+    await navigationArticles.click();
+    await expect(page).toHaveURL(/\/blog$/);
+    await expect(navigationArticles).toHaveAttribute('aria-current', 'page');
 
-    const layout = await page.evaluate(() => {
-      const documentElement = document.documentElement;
-      const mobileNavigation = document.querySelector<HTMLElement>('nav.fixed[aria-label="Main navigation"] > ul');
-      const navigationBox = mobileNavigation?.getBoundingClientRect();
+    await page.getByRole('main').getByRole('link', { name: articleTitle, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/blog/${posts[0].slug}$`));
+    await expect(page.getByRole('heading', { level: 1, name: articleTitle })).toBeVisible();
+    await expect(navigationArticles).toHaveAttribute('aria-current', 'page');
 
-      return {
-        overflow: documentElement.scrollWidth - documentElement.clientWidth,
-        navigationWidth: navigationBox?.width,
-        availableWidth: documentElement.clientWidth - 24,
-      };
-    });
+    await page.goto('/contact');
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Articles', exact: true }).click();
+    await expect(page).toHaveURL(/\/blog$/);
 
-    expect(layout.overflow).toBeLessThanOrEqual(1);
-    expect(layout.navigationWidth).toBeDefined();
-    expect(layout.navigationWidth!).toBeLessThanOrEqual(layout.availableWidth);
+    await page.goto('/');
+    for (let attempt = 0; attempt < 15; attempt += 1) {
+      if (await navigationArticles.evaluate((element) => document.activeElement === element)) break;
+      await page.keyboard.press('Tab');
+    }
+    await expect(navigationArticles).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/blog$/);
   });
 
   test('primary homepage actions are visible without scrolling and have comfortable targets', async ({ page }) => {
@@ -230,7 +344,8 @@ test.describe('public site mobile friendliness', () => {
     await expect(proofBand.getByText('1,200+ / 14')).toHaveCount(0);
     await expect(proofBand.getByText(/technical responsibility/i)).toHaveCount(0);
 
-    await expect(page.getByRole('banner').getByRole('link', { name: /articles/i })).toHaveCount(0);
+    // Articles joins the navigation from the first post; an empty blog is never advertised.
+    await expect(page.getByRole('banner').getByRole('link', { name: /^articles$/i })).toHaveCount(posts.length > 0 ? 1 : 0);
     await expect(main.getByRole('link', { name: /read articles/i })).toHaveCount(0);
   });
 });

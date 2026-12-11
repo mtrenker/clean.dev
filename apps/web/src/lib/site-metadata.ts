@@ -10,6 +10,43 @@ export const SITE_NAME = 'clean.dev';
 export const SOCIAL_IMAGE_URL = `${SITE_URL}/opengraph-image`;
 export const SOCIAL_IMAGE_ALT = 'clean.dev share card: Martin Trenker, Technical Lead and Solutions Architect, Munich and remote DACH.';
 
+export interface SocialImage {
+  url: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
+const ROOT_SOCIAL_IMAGE: SocialImage = {
+  url: SOCIAL_IMAGE_URL,
+  width: 1200,
+  height: 630,
+  alt: SOCIAL_IMAGE_ALT,
+};
+
+/**
+ * Articles with their own 1200×630 share card, served by
+ * app/blog/[slug]/share.png/route.tsx. Every other article uses the root card.
+ */
+export const ARTICLE_SHARE_CARDS = {
+  'basalt-vs-framework-qwen4': {
+    alt: 'Share card for a clean.dev article: the same Qwen4 model on two local setups. For one 13,885-token repository prompt, llama.cpp on a Ryzen AI Max+ 395 took 17.4 seconds to a complete answer and Basalt on an RTX 5090 took 0.45 seconds. Largest gap of five small tasks, median of three runs; hardware, weights and engine all differ.',
+  },
+} satisfies Record<string, { alt: string }>;
+
+export type ArticleShareCardSlug = keyof typeof ARTICLE_SHARE_CARDS;
+
+export const hasArticleShareCard = (slug: string): slug is ArticleShareCardSlug => (
+  Object.prototype.hasOwnProperty.call(ARTICLE_SHARE_CARDS, slug)
+);
+
+/** The one image an article's Open Graph, Twitter and JSON-LD metadata all use. */
+export const getArticleSocialImage = (slug: string): SocialImage => (
+  hasArticleShareCard(slug)
+    ? { url: `${SITE_URL}/blog/${slug}/share.png`, width: 1200, height: 630, alt: ARTICLE_SHARE_CARDS[slug].alt }
+    : ROOT_SOCIAL_IMAGE
+);
+
 export type RouteKey = 'home' | 'work' | 'aiPractice' | 'contact' | 'blog' | 'imprint' | 'privacy';
 
 interface RouteCopy {
@@ -116,16 +153,12 @@ export const ROUTES: Record<RouteKey, RouteDefinition> = {
     path: '/blog',
     sitemap: 'whenPostsExist',
     robots: { index: false, follow: true },
+    // blog.lead is the one blog description: index lead, this metadata and the RSS channel.
     copy: {
-      en: {
-        title: 'Articles | clean.dev',
-        description: 'Notes from inside real engagements: architecture, delivery reliability, and AI adoption that teams can actually own.',
-        ogTitle: 'Articles',
-      },
-      de: {
-        title: 'Artikel | clean.dev',
-        description: 'Notizen aus echten Projekten: Architektur, verlässliche Delivery und KI-Einführung, die Teams wirklich selbst verantworten können.',
-        ogTitle: 'Artikel',
+      fromMessages: {
+        title: 'blog.metadata.title',
+        description: 'blog.lead',
+        ogTitle: 'nav.articles',
       },
     },
   },
@@ -209,6 +242,7 @@ const toIsoDate = (date: string): string => new Date(date).toISOString();
 export const buildArticleMetadata = (post: PostMeta): Metadata => {
   const canonical = `/blog/${post.slug}`;
   const { frontmatter } = post;
+  const image = getArticleSocialImage(post.slug);
 
   return {
     title: `${frontmatter.title} | clean.dev`,
@@ -227,18 +261,13 @@ export const buildArticleMetadata = (post: PostMeta): Metadata => {
       publishedTime: toIsoDate(frontmatter.date),
       modifiedTime: toIsoDate(frontmatter.updated ?? frontmatter.date),
       authors: ['Martin Trenker'],
-      images: [{
-        url: SOCIAL_IMAGE_URL,
-        width: 1200,
-        height: 630,
-        alt: SOCIAL_IMAGE_ALT,
-      }],
+      images: [image],
     },
     twitter: {
       card: 'summary_large_image',
       title: frontmatter.title,
       description: frontmatter.description,
-      images: [{ url: SOCIAL_IMAGE_URL, alt: SOCIAL_IMAGE_ALT }],
+      images: [{ url: image.url, alt: image.alt }],
     },
   };
 };

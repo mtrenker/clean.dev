@@ -1,0 +1,129 @@
+---
+title: "Qwen4 on two local setups: a quick speed test"
+date: "2026-12-11"
+description: "Qwen4 on Basalt and an RTX 5090 was 9 to 38 times faster than on llama.cpp and a Ryzen AI Max+ 395 across five small synthetic tasks. The largest gap came before the first token."
+tags:
+  - Local AI
+  - Benchmarks
+  - Qwen4
+---
+
+I spend a lot of time exploring what local models can do. Privacy is a big part of that interest: I want more control over where my own data and my clients' data goes, and less dependence on cloud providers. Making AI useful on hardware I control is something I care about, so improvements in local inference are worth trying for myself.
+
+For this test, I ran the same model, Qwen4-35B-A3B, on two local machines. One is my Framework machine with an AMD Ryzen AI Max+ 395, running llama.cpp. The other is my desktop with an RTX 5090, running Basalt. Both received the same five small synthetic tasks, three times each after a warm-up, with identical requests. This is a quick look at two complete setups, not an exhaustive or controlled comparison: the hardware, the weight precision and the engine all differ.
+
+Basalt was faster on every task, by 9 to 38 times. The widest gap came from a repository question with a 13,885-token prompt. llama.cpp's median time on that task was 17.4 seconds, and on the median run its own timer put 16.1 of those seconds into reading the prompt. Basalt's median was 0.45 seconds.
+
+## Where the time went
+
+<ResponseTimeFigure />
+
+A streamed answer has two phases: the wait before the first token, which covers reading the prompt plus HTTP and network time, and the generation that follows.
+
+With the four short prompts, llama.cpp started answering in about half a second and then generated at around 46 tokens per second, so the wait grew with the length of the answer. The 389-token JSON extraction took 8.8 seconds. Basalt started within 0.16 seconds and, by each server's own decode rate, generated 9 to 25 times faster.
+
+The repository question reversed that pattern. Its prompt held 100 small filler modules, a documented timeout contract and one planted bug, and the expected answer was a one-line fix. On the median run, llama.cpp reported 16.1 seconds of prompt processing and 1.2 seconds of generation. Basalt reported 0.38 and 0.07 seconds. Both servers reported zero cached prompt tokens on these requests, so each read the whole prompt.
+
+## The two setups
+
+<ScrollTable label="Setup comparison">
+<table>
+  <caption>The same model, Qwen4-35B-A3B, on two machines.</caption>
+  <thead>
+    <tr>
+      <th scope="col"></th>
+      <th scope="col">Framework machine</th>
+      <th scope="col">RTX 5090 desktop</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Hardware</th><td>AMD Ryzen AI Max+ 395 with Radeon 8060S integrated graphics, about 128 GB unified memory</td><td>NVIDIA RTX 5090 with 32 GB, Ryzen 9 5900X, about 64 GB system RAM</td></tr>
+    <tr><th scope="row">Engine</th><td>llama.cpp, Vulkan backend, managed by llama-swap</td><td>Basalt v0.7.3</td></tr>
+    <tr><th scope="row">Weights</th><td>6-bit Q6_K GGUF from ggml-org</td><td>4-bit NVFP4 Basalt pack</td></tr>
+    <tr><th scope="row">K/V cache</th><td>q8_0</td><td>int8</td></tr>
+    <tr><th scope="row">Speculative decoding</th><td>Off</td><td>DFlash 2, Basalt's default</td></tr>
+    <tr><th scope="row">Requests</th><td>Over the local network</td><td>On the same machine</td></tr>
+  </tbody>
+</table>
+</ScrollTable>
+
+Basalt ran the more compressed copy of the model. Fewer bits per weight means less memory to move for every token, which helps speed and can also change answers. Both servers used one request slot, temperature 0 and top-k 1, with thinking off unless noted.
+
+Basalt kept all 10,240 experts of this mixture-of-experts model in GPU memory. After the runs the GPU held about 23 GB, including the desktop session, and Basalt also used a lot of system RAM, including an n-gram table of about 10.7 GiB.
+
+## Decode rate and response time
+
+Basalt's most quotable number was its decode rate on the extraction task: 1,164 tokens per second, against 47 for llama.cpp. That rate covers generation only. Measured by the client over the whole request, the same task came to 939 tokens per second on Basalt and 44 on llama.cpp. Both returned exactly 389 tokens in every run.
+
+Basalt's decode rate also moved with the task, while llama.cpp's barely changed. Basalt drafts tokens ahead and has the full model check them, and its counters show how many drafts were accepted:
+
+<ScrollTable label="Decode rate and accepted drafts by task">
+<table>
+  <caption>Server-reported medians of three runs. Accepted drafts show the range across the three runs.</caption>
+  <thead>
+    <tr>
+      <th scope="col">Task</th>
+      <th scope="col">Basalt on the RTX 5090: drafts accepted</th>
+      <th scope="col">Basalt on the RTX 5090: decode, tokens/s</th>
+      <th scope="col">llama.cpp on the Ryzen AI Max+ 395: decode, tokens/s</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">JSON extraction</th><td>95–96%</td><td>1,164</td><td>47</td></tr>
+    <tr><th scope="row">Small code fix</th><td>86–91%</td><td>759</td><td>46</td></tr>
+    <tr><th scope="row">Repository question</th><td>66–68%</td><td>535</td><td>44</td></tr>
+    <tr><th scope="row">Technical explanation</th><td>63–69%</td><td>433</td><td>47</td></tr>
+    <tr><th scope="row">One tool call</th><td>40–46%</td><td>504</td><td>47</td></tr>
+  </tbody>
+</table>
+</ScrollTable>
+
+The extraction, which mostly copies a table from the prompt into JSON, had both the most accepted drafts and the highest decode rate. The pattern is not clean across all five: the tool call had the fewest accepted drafts but was not the slowest, and the tasks differ in length and format. I read it as an association, not a cause.
+
+On the repository question, Basalt's generation took about 70 milliseconds of a 0.45-second answer. For that task, the decode rate hardly mattered.
+
+## The answers
+
+Four tasks had exact checks: the code fix, the extraction, the tool call and the repository question. Each run started the system prompt with a different marker to limit prompt-cache reuse between runs. The marker can also nudge an answer, so the three runs of a task are three variants of one prompt rather than independent tasks. Nothing the models produced was executed; the checks compare the text of the answers.
+
+<ScrollTable label="Exact check results">
+<table>
+  <caption>Exact checks passed, out of three runs per task.</caption>
+  <thead>
+    <tr>
+      <th scope="col">Task</th>
+      <th scope="col">llama.cpp on the Ryzen AI Max+ 395</th>
+      <th scope="col">Basalt on the RTX 5090</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Small code fix</th><td>2 of 3. One answer named line 7 instead of line 6; its repair was correct.</td><td>3 of 3</td></tr>
+    <tr><th scope="row">JSON extraction</th><td>3 of 3</td><td>3 of 3</td></tr>
+    <tr><th scope="row">One tool call</th><td>2 of 3. One answer refused the supplied tool as outside its scope.</td><td>3 of 3</td></tr>
+    <tr><th scope="row">Repository question</th><td>3 of 3</td><td>3 of 3</td></tr>
+    <tr><th scope="row">Code fix, low thinking</th><td>0 of 3. Leading spaces in the replacement line, against the instruction.</td><td>0 of 3. Same failure.</td></tr>
+    <tr><th scope="row">Repository question, low thinking</th><td>3 of 3</td><td>3 of 3</td></tr>
+    <tr><th scope="row">Technical explanation</th><td>Not scored. One of three exceeded the 220-word limit.</td><td>Not scored. One of three exceeded the 220-word limit.</td></tr>
+  </tbody>
+</table>
+</ScrollTable>
+
+With thinking off, Basalt passed all 12 checks and llama.cpp passed 10.
+
+With low thinking and a 1,024-token reasoning budget, both setups passed 3 of 6. Every code-fix answer on both machines indented the replacement line after being told not to. The line number, repair and example result were right in all six on manual inspection, but the check asks for exact output, so they count as failures. Basalt answered these two tasks in 0.44 and 0.72 seconds and llama.cpp in 9.7 and 20 seconds, with different output lengths on each side.
+
+The prose explanations were not scored. Answers from both setups contained oversimplifications, such as implying that sparse activation reduces the RAM needed to store the weights.
+
+## What stood out
+
+With thinking off, every Basalt median was under a second, and llama.cpp's ranged from 1.3 to 17.4 seconds. Basalt's decode rate is the number that gets quoted, but in this run the wider gap was in how quickly each setup read a long prompt.
+
+That is what I find encouraging here. Shorter waits make keeping work local a more practical choice, which matters more to me than a peak tokens-per-second figure.
+
+### Version notes
+
+Tested on 11 December 2026.
+
+- Basalt [v0.7.3](https://github.com/jesdga95/basalt/releases/tag/v0.7.3), engine commit fc721dec25, with Qwen4-35B-A3B-NVFP4.basalt from [jesdga/Qwen4-35B-A3B-Basalt, revision 4fb875b](https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt/tree/4fb875b2d5464e9e0db9071a43d78f9786720b03). The model checksum was verified before testing.
+- llama.cpp build b12977 with the Vulkan backend and all layers on the GPU, with the Q6_K GGUF published by ggml-org.
+- The benchmark script and raw results are not published with this post.

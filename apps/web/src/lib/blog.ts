@@ -18,6 +18,9 @@ const resolvePostsDir = (): string => {
 
 const POSTS_DIR = resolvePostsDir();
 
+/** Posts are written in English only; pages mark post text with this lang inside a German shell. */
+export const POST_LANG = 'en';
+
 export type PostFrontmatter = {
   title: string;
   date: string;
