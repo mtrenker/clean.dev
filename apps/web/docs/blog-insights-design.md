@@ -123,9 +123,10 @@ is collector configuration, `INSIGHTS_COLLECTION_STARTS_ON` (a Europe/Berlin
 date). It is set in the same release that turns on `INSIGHTS_BEACON_ENABLED`,
 so days from that date with no row are honest zeros, and earlier days are
 reported as not collected. Without the value, the report says collection has
-not started and the collector accepts no views. If collection is later paused,
-those days would show as zeros. The pause is recorded in the deployment
-history, and the start date is moved if the gap matters.
+not started and the collector accepts no views. A paused collection keeps its
+original start date when it resumes, so retained totals stay visible. The
+paused days then show as zeros, and the pause is recorded with the change
+(rollback steps in `apps/insights-collector/README.md`).
 
 Each accepted view is one upsert, `views = views + 1`. The day is the
 Europe/Berlin calendar day. There are no event rows, timestamps finer than a

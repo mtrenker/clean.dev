@@ -137,6 +137,23 @@ Each step is a reviewed change. Step 1 has to be live before step 3.
      unreachable from outside and from other pods.
    - `X-Real-IP` semantics and the controller's pod CIDR for
      `INSIGHTS_TRUSTED_PROXY_CIDRS`.
+   - Image pull: the manifests have no `imagePullSecrets`. The
+     `clean-dev-insights-collector` package on GHCR must be pullable by the
+     cluster (public like the website image, or a pull secret added), or the
+     pod cannot start.
+   - Probes under the NetworkPolicy: port 8080 admits only the ingress
+     namespace. Kubelet probes come from the node, which most CNIs allow, but
+     not all. Confirm with the policy enforced that the pod becomes Ready and
+     stays Ready.
+   - Objections by email: the totals cannot be linked to a person, so there
+     is nothing to find or delete for one reader. Agree in the legal review
+     how such a request is answered (for example, explaining this and
+     pointing to Global Privacy Control), and who answers it.
+   - Notice lifecycle: the privacy section is shown only while
+     `INSIGHTS_BEACON_ENABLED` is `"true"`, but totals remain for up to 90
+     days after counting stops. Decide in the legal review how long the
+     notice must stay after a rollback. Hiding it earlier needs that decision,
+     and keeping it longer needs a code change.
 3. **Turn it on**, in one change:
    - Replace every `[activation: …]` / `[Aktivierung: …]` placeholder with the
      confirmed facts, and update the privacy page's "Updated" date.
@@ -161,11 +178,21 @@ Each step is a reviewed change. Step 1 has to be live before step 3.
 
 ## Rollback (non-destructive)
 
-- **Stop counting:** set `INSIGHTS_BEACON_ENABLED: "false"`. Pages stop sending
-  views on their next render, and the privacy section disappears. Keep the
-  collector running so the 90-day retention keeps deleting old totals and the
-  dashboard still works. Ask the legal review whether the notice should stay
-  until the last totals expire.
+No step here deletes data or changes the schema.
+
+- **Stop the beacon:** set `INSIGHTS_BEACON_ENABLED: "false"`. Pages rendered
+  from then on send no views. Pages already open in a browser and direct POSTs
+  to `/beacon/v1/view` are still counted for as long as the collector has a
+  start date. The flag also hides the privacy section (see "Notice lifecycle"
+  under Activation).
+- **Stop counting:** set `INSIGHTS_COLLECTION_STARTS_ON` to `""`. The changed
+  Deployment restarts the collector, which then accepts no views. Hourly
+  retention keeps running, so the remaining totals expire within 90 days. The
+  dashboard then says collection has not started and shows none of the
+  retained totals. Note the original activation date before clearing it, and
+  set the same date again if collection restarts, so the retained totals
+  reappear. The paused days then show as zeros although nothing was counted:
+  record the pause dates alongside the change.
 - **Stop the collector:** set `replicas: 0`. Reading is unaffected. Retention
   also stops, so anything older than 90 days must then be removed by running
   the retention statement as `blog_insights_ingest`:

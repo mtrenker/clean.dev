@@ -32,7 +32,8 @@ describe('blog statistics disclosure', () => {
     vi.stubEnv('INSIGHTS_BEACON_ENABLED', 'true');
     render(await PrivacyPage());
     expect(screen.getByRole('heading', { name: 'Blog reading statistics' })).toBeTruthy();
-    expect(screen.getByText(/keeps it in memory for about a minute/)).toBeTruthy();
+    expect(screen.getByText(/keeps your IP address in memory for about a minute/)).toBeTruthy();
+    expect(screen.getByText(/usual technical details your browser always sends/)).toBeTruthy();
     expect(screen.getByText('Daily totals are deleted after 90 days.')).toBeTruthy();
     expect(screen.getAllByText('06').length).toBeGreaterThan(0);
   });
