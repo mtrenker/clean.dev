@@ -17,6 +17,9 @@ spec:
     metadata:
       labels:
         app: clean-dev
+        # Lets the web Service select only website pods once the insights
+        # collector also runs in this namespace (apps/insights-collector/README.md).
+        component: web
     spec:
       securityContext:
         runAsNonRoot: true
@@ -193,6 +196,19 @@ spec:
                 secretKeyRef:
                   name: review-link-secrets
                   key: feature-flag
+            # Site insights. Collection stays off until the activation steps in
+            # apps/insights-collector/README.md are complete. The token is
+            # optional so the site runs without the analytics secret.
+            - name: INSIGHTS_BEACON_ENABLED
+              value: "false"
+            - name: INSIGHTS_REPORT_URL
+              value: http://clean-dev-insights-report:8081
+            - name: INSIGHTS_REPORT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: insights-collector
+                  key: report-token
+                  optional: true
           resources:
             requests:
               cpu: 100m
