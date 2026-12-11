@@ -1,0 +1,174 @@
+# Insights collector
+
+Counts blog article views as daily totals and serves an internal report to
+`/admin/insights`. Design and privacy rules: `apps/web/docs/blog-insights-design.md`.
+
+**It is shipped disabled.** The Deployment has 0 replicas and no activation
+date, and the website flag `INSIGHTS_BEACON_ENABLED` is `"false"`. Nothing is
+counted until the activation steps below are done in reviewed changes.
+
+| Port | Path | Who may call it |
+| --- | --- | --- |
+| 8080 | `POST /beacon/v1/view` | Browsers, through the `clean-dev-insights-beacon` Ingress (exact path) |
+| 8080 | `GET /healthz` | Kubelet probes (no database check) |
+| 8081 | `GET /internal/v1/report?range=7\|30\|90` | The website's server, with `Authorization: Bearer <report token>` |
+
+## Configuration
+
+| Variable | Meaning |
+| --- | --- |
+| `INSIGHTS_INGEST_DATABASE_URL` | Connection for role `blog_insights_ingest` (required) |
+| `INSIGHTS_REPORT_DATABASE_URL` | Connection for role `blog_insights_report` (required) |
+| `INSIGHTS_REPORT_TOKEN` | Shared with the website, at least 32 characters (required) |
+| `INSIGHTS_COLLECTION_STARTS_ON` | Activation date, `YYYY-MM-DD`, Europe/Berlin. Empty: nothing is counted and the report says collection has not started |
+| `INSIGHTS_TRUSTED_PROXY_CIDRS` | Networks whose `X-Real-IP` header is believed (the ingress controller pods). Empty: the header is ignored |
+| `INSIGHTS_CLIENT_IP_HEADER` | Defaults to `X-Real-IP` |
+| `INSIGHTS_ALLOWED_ORIGINS` | Defaults to `https://clean.dev,https://www.clean.dev` |
+| `INSIGHTS_ARTICLES_FILE` | Defaults to `/etc/insights/articles.txt`, which the image builds from `apps/web/content/posts` |
+| `INSIGHTS_INGEST_ADDR`, `INSIGHTS_REPORT_ADDR` | Default `:8080`, `:8081` |
+
+The website reads `INSIGHTS_BEACON_ENABLED` (production only, exactly `"true"`),
+`INSIGHTS_REPORT_URL` and `INSIGHTS_REPORT_TOKEN`. All three are server-side.
+
+### Client addresses
+
+The collector rate-limits by client address in memory only: 30 views per
+minute per address (IPv6 by /64), cleared every minute, at most 10,000
+addresses, plus 50 writes per second overall. Behind the ingress, the TCP peer
+is the ingress controller. The `X-Real-IP` header is believed only when the
+peer is inside `INSIGHTS_TRUSTED_PROXY_CIDRS`. Otherwise every reader shares
+one key, and the per-client limit acts as a second global one. This is safe,
+but popular days could drop views. What `X-Real-IP` contains depends on the
+ingress controller and any load balancer in front of it (proxy protocol,
+`use-forwarded-headers`). Verify it before you set the CIDRs.
+
+## Local development
+
+Go comes from `go.mod` (for example `mise exec go@1.26.12 -- go …`). Run
+long-lived processes in visible terminals, not in the background.
+
+```bash
+# Unit tests (no database needed)
+cd apps/insights-collector && go test ./...
+
+# Disposable PostgreSQL. The integration tests refuse any server that is not
+# on loopback with this cluster_name. Never point them at a shared database.
+docker run --rm --name insights-disposable-pg -p 127.0.0.1:55432:5432 \
+  -e POSTGRES_PASSWORD=disposable postgres:17-alpine -c cluster_name=insights-disposable
+
+INSIGHTS_TEST_DATABASE_URL='postgres://postgres:disposable@127.0.0.1:55432/postgres?sslmode=disable' \
+  go test -count=1 ./...
+
+# Manifest check, as in CI (kubectl ≥ 1.27 or kustomize, plus yq v4)
+kubectl kustomize k8s > /tmp/k8s.yaml && scripts/check-insights-manifests.sh /tmp/k8s.yaml
+```
+
+### Whole local path (browser → proxy → collector → PostgreSQL → dashboard)
+
+`dev/` holds a stand-in for the ingress: nginx on `127.0.0.1:8088` that sends
+`/beacon/v1/view` to the collector and everything else to a production build
+of the website.
+
+1. Start the disposable PostgreSQL above and apply the schema with local
+   passwords:
+   ```bash
+   docker exec -i insights-disposable-pg psql -U postgres -d postgres -v ON_ERROR_STOP=1 < apps/insights-collector/schema.sql
+   docker exec insights-disposable-pg psql -U postgres -c "ALTER ROLE blog_insights_ingest PASSWORD 'disposable-ingest'" \
+     -c "ALTER ROLE blog_insights_report PASSWORD 'disposable-report'"
+   ```
+2. Start the collector (`dev/run-collector.sh`), the proxy (`dev/run-proxy.sh`)
+   and the website (`dev/run-web.sh`, which builds and runs `next start` with
+   collection enabled and dummy auth values).
+3. Open <http://127.0.0.1:8088/blog/basalt-vs-framework-qwen4>, then
+   <http://127.0.0.1:3100/admin/insights> as a GitHub admin. Or run the browser
+   checks, which mint a local admin session from the local `AUTH_SECRET` and
+   refuse any non-loopback URL:
+   ```bash
+   cd apps/web && INSIGHTS_E2E=1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:8088 \
+     pnpm exec playwright test e2e/blog-insights.spec.ts --workers=1
+   ```
+
+## Provisioning (operator, not automated)
+
+Done once, before activation, by someone authorized to change the production
+database. Nothing in CI or Argo CD runs these steps.
+
+1. Apply the schema in the existing database as the PostgreSQL superuser. It
+   creates the `blog_insights` schema, its table and the
+   `blog_insights_owner`, `blog_insights_ingest` and `blog_insights_report`
+   roles. It is idempotent and never drops anything.
+   ```bash
+   kubectl -n clean-dev exec -i clean-dev-pg-1 -- psql -U postgres -d cleandev -v ON_ERROR_STOP=1 < apps/insights-collector/schema.sql
+   ```
+2. Set the two passwords interactively (`\password blog_insights_ingest`,
+   `\password blog_insights_report`) so they stay out of files and history.
+3. Create a SealedSecret named `insights-collector` in `clean-dev` with
+   `ingest-database-url`, `report-database-url` (host
+   `clean-dev-pg-rw.clean-dev.svc:5432`, database `cleandev`,
+   `sslmode=require`) and `report-token` (32+ random characters). Add it to
+   `k8s/kustomization.yaml`. The website reads `report-token` from the same
+   Secret, and that reference is optional, so the site runs without it.
+
+## Activation
+
+Each step is a reviewed change. Step 1 has to be live before step 3.
+
+1. **Website Service selector.** After the change that added
+   `component: web` to the website pods is deployed, add `component: web` to
+   the `clean-dev` Service selector. Until then that Service would also select
+   collector pods. `scripts/check-insights-manifests.sh` fails CI if the
+   collector gets replicas first.
+2. **Confirm the open facts.** Each item answers one of the `[activation: …]`
+   placeholders in `privacy.blogStats.*` (English and German):
+   - Legal basis, including whether TDDDG § 25 applies to the browser-side
+     classification. "Cookieless" is not an automatic exemption.
+   - Hosting provider, location and processors for the collector and its
+     database.
+   - What the ingress records for `/beacon/v1/view`: confirm that
+     `enable-access-log: "false"` is honoured, and check for any controller,
+     load balancer or WAF logs, with their retention.
+   - Backup retention for the `cleandev` database (the cluster spec configures
+     no backups today; confirm that, or how long existing backups keep data).
+   - Error telemetry: the collector logs only error classes and hourly totals.
+     Check that nothing else ships request data.
+   - Internal isolation: the cluster enforces NetworkPolicy, the ingress
+     controller runs in the namespace labelled
+     `kubernetes.io/metadata.name: ingress-nginx`, and port 8081 is
+     unreachable from outside and from other pods.
+   - `X-Real-IP` semantics and the controller's pod CIDR for
+     `INSIGHTS_TRUSTED_PROXY_CIDRS`.
+3. **Turn it on**, in one change:
+   - Replace every `[activation: …]` / `[Aktivierung: …]` placeholder with the
+     confirmed facts, and update the privacy page's "Updated" date.
+   - Collector: `replicas: 1`, `INSIGHTS_COLLECTION_STARTS_ON` set to the
+     activation day, `INSIGHTS_TRUSTED_PROXY_CIDRS` from step 2.
+   - Website: `INSIGHTS_BEACON_ENABLED: "true"`. A test fails while any
+     placeholder remains.
+
+## Verification after activation
+
+- `/privacy` shows "Blog reading statistics" with no placeholders.
+- Open an article in a private window: the collector's hourly
+  `ingest summary` shows `accepted` above 0, and `/admin/insights` shows the
+  view today. With Global Privacy Control on, or signed in as admin, the count
+  does not change.
+- `curl https://clean.dev/internal/v1/report?range=7` and
+  `curl https://clean.dev/beacon/v1/view` (GET) do not reach the report: 404
+  and 405.
+- Ingress logs contain no `/beacon/v1/view` lines.
+- A working report does not prove that counting works. Check `accepted` in the
+  summary and the "latest recorded view" on the dashboard.
+
+## Rollback (non-destructive)
+
+- **Stop counting:** set `INSIGHTS_BEACON_ENABLED: "false"`. Pages stop sending
+  views on their next render, and the privacy section disappears. Keep the
+  collector running so the 90-day retention keeps deleting old totals and the
+  dashboard still works. Ask the legal review whether the notice should stay
+  until the last totals expire.
+- **Stop the collector:** set `replicas: 0`. Reading is unaffected. Retention
+  also stops, so anything older than 90 days must then be removed by running
+  the retention statement as `blog_insights_ingest`:
+  `DELETE FROM blog_insights.daily_views WHERE day < (now() AT TIME ZONE 'Europe/Berlin')::date - 89;`
+- Dropping the schema, the roles or the data in any other way is a separate,
+  explicitly authorized destructive action, not part of rollback.

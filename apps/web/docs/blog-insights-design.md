@@ -1,9 +1,10 @@
 # Blog insights design
 
 Status: accepted by Martin on 11 Dec 2026 (rendered layout, and "Within
-clean.dev" kept as its own source category). Issue #95 carries the approved
-scope. The fixture stories (`Prototypes/Blog insights`) were the checkpoint
-preview.
+clean.dev" kept as its own source category). Implemented for #95 and shipped
+**disabled**. Operating, activation and rollback steps are in
+`apps/insights-collector/README.md`. The fixture stories are under
+`Admin/Blog insights` in Storybook.
 
 ## Scope
 
@@ -56,16 +57,20 @@ article page ── POST /beacon/v1/view (same origin) ──▶ ingress ──�
 /admin/insights (server) ── GET /internal/v1/report ──▶ collector :8081 (cluster-only) ──▶ PostgreSQL
 ```
 
-- `apps/insights-collector`: a small Go service with its own image, Deployment
-  and Service. It is independent of Next.js: if it is down, articles render
-  normally.
+- `apps/insights-collector`: a small Go service with its own image and
+  Deployment, and two Services: `clean-dev-insights-ingest`, the only target of
+  the beacon Ingress, and `clean-dev-insights-report`, which no Ingress
+  references. A NetworkPolicy admits ingestion only from the ingress namespace
+  and the report port only from website pods. The collector is independent of
+  Next.js: if it is down, articles render normally.
 - Existing CloudNativePG cluster, a new `blog_insights` schema. Only the
   collector receives database credentials. The web app receives a report URL and
   a report token, both server-only. No SQLite, Redis, broker, volume or new
   database server.
 - Two runtime roles: `blog_insights_ingest` (insert, update and retention
   delete on the counter table) and `blog_insights_report` (select). A separate
-  owner role runs migrations and is not used at runtime.
+  owner role owns the schema. An operator applies `schema.sql`; the collector
+  runs no DDL and there is no migration framework.
 
 ### Beacon (browser to collector)
 
@@ -124,8 +129,9 @@ history, and the start date is moved if the gap matters.
 
 Each accepted view is one upsert, `views = views + 1`. The day is the
 Europe/Berlin calendar day. There are no event rows, timestamps finer than a
-day, IPs, user agents or URLs. Once a day the collector deletes rows older than
-90 days.
+day, IPs, user agents or URLs. Every hour, and at startup, the collector
+deletes rows older than the 90-day window. Reports only read inside the window,
+so they stay consistent between deletion runs.
 
 ### Report (collector to Next.js)
 
@@ -133,30 +139,41 @@ day, IPs, user agents or URLs. Once a day the collector deletes rows older than
 token. It returns the range dates, `collection_started_on` (the configured
 start date, or null), a zero-filled
 `daily` series, totals by article and by category, and `latest_view_day`.
-Next.js fetches it with `cache: 'no-store'` and a 2 s timeout in a
-`server-only` module. It maps slugs to titles from `getAllPosts()`, adds
-unviewed articles with 0, and labels slugs that no longer exist as removed. It
-never forwards the token or raw response to the client.
+The loader (`src/lib/insights/report.ts`) checks the admin session itself
+before it contacts the collector. It fetches with `cache: 'no-store'` and a 2 s
+timeout, and validates the answer against a schema. The page maps slugs to
+titles from `getAllPosts()`, adds unviewed articles with 0, and labels slugs
+that no longer exist as removed. Neither the token nor the raw response
+reaches the client. Without `INSIGHTS_REPORT_URL` and `INSIGHTS_REPORT_TOKEN`,
+the page says the deployment has no report service.
 
-## Proposed operational limits
+## Operational limits
 
 - Request body of 256 bytes or less. JSON content type. `Origin` must be
   `https://clean.dev` or `https://www.clean.dev`, and a missing `Origin` is
-  rejected.
-- `article_id` must appear in the collector's configured allowlist (at most 200
-  slugs, updated in the same change that publishes an article). `referral` must
-  be one of the five categories. Anything else is dropped. The table therefore
+  rejected. Because the beacon is sent without a referrer, Firefox and Safari
+  send `Origin: null`. That is accepted only together with
+  `Sec-Fetch-Site: same-origin`, which pages cannot set. Browsers too old to
+  send it are not counted.
+- `article_id` must be in the allowlist built into the collector image from
+  `apps/web/content/posts` (at most 200 slugs). `referral` must be one of the
+  five categories, which a database CHECK enforces too. The table therefore
   holds at most articles × 5 × 90 rows.
-- Rate limit: an in-memory token bucket per client address, about 30 views per
-  minute. The map is capped at 10,000 entries, evicts old ones, and is never
-  logged or persisted. There is also a global ceiling of about 50 writes per
-  second. This limits accidental inflation but does not stop a determined
-  forger. Counts are indicative.
-- Server timeouts of 2 s for reads and writes, and a 500 ms statement timeout.
-  On a database error the view is dropped, and only an error counter is
-  incremented.
-- The collector writes no per-request log lines. Errors are logged without IP,
-  user agent, body or headers.
+- Rate limit: per client address (IPv6 by /64), 30 views per minute in a fixed
+  window. The address map is capped at 10,000 entries, cleared every minute and
+  never logged or persisted. A global ceiling allows 50 writes per second. This
+  limits accidental inflation but does not stop a determined forger. Counts are
+  indicative.
+- Client address: the `X-Real-IP` header is believed only from
+  `INSIGHTS_TRUSTED_PROXY_CIDRS`. Without that setting, every request shares the
+  ingress address, and the per-client limit acts as a second global one.
+- Server timeouts are 2 s for headers and reads and 3 s for writes. Statement
+  timeouts are 500 ms for counting and 2 s for reports, and the ingress caps
+  bodies at 1 KB. On a database error the view is dropped and only the error
+  class is logged, at most once a minute.
+- The collector writes no per-request log lines, and net/http's own messages,
+  which can contain client addresses, are withheld. An hourly summary logs only
+  accepted, dropped, rejected and failed totals.
 - Accepted views and silent drops (signals, rate limit) both get 204, and
   malformed requests get 4xx. The client ignores all responses.
 
@@ -172,74 +189,20 @@ never forwards the token or raw response to the client.
 
 ## Gates
 
-Validation, before review:
+Validation: Go unit tests for the handlers and limiter; integration tests
+against a disposable local PostgreSQL (atomic counting, retention, role
+privileges, beacon to report); web tests for referrer classification, entry
+versus in-app counting, DNT/GPC, authorization of the page and the loader,
+report states, and the conditional privacy section. A manifest check keeps the
+website and collector Services from selecting each other's pods. Commands are
+in `apps/insights-collector/README.md`.
 
-- Go tests for the allowlist, origin, body size, categories, DNT/GPC drops and
-  rate limiting, plus an integration test against a throwaway local Postgres
-  container. No shared or production database is used for tests.
-- Web tests: a non-admin gets a 404 on `/admin/insights` and an admin gets the
-  page; report mapping covers zero, removed and unavailable cases; the beacon is
-  suppressed for admin, DNT, GPC and outside production.
-- An e2e test checks that an article view sends exactly one request with no
-  cookie and with exactly the expected body.
-
-Activation, all required before `INSIGHTS_BEACON_ENABLED=true` and
-`INSIGHTS_COLLECTION_STARTS_ON` are set:
-
-- The legal basis is confirmed by Martin, with advice if needed. This covers
-  GDPR Art. 6 and whether TDDDG §25 applies to the browser-side
-  classification. "Cookieless" is not treated as an automatic exemption.
-- The hosting and processor facts on the privacy page are verified. The current
-  provider name is a placeholder message key.
-- Ingress access logs for `/beacon` are audited: what is logged and how long it
-  is kept. The beacon path is excluded from access logs, or that logging is
-  disclosed.
-- Error telemetry is audited so that no request data leaves the cluster.
-- Backups are audited: does the CNPG backup include `blog_insights`, and how
-  long is it kept? Disclose that retention.
-- The NetworkPolicy, or an equivalent control, that keeps port 8081 cluster-only
-  is verified. The database roles are created and checked for least privilege.
-- The English and German privacy text ships in the same release as the flag
-  flip, and not earlier.
-
-Rollback:
-
-- Turn the flag off and the beacon stops on the next render. Scaling the
-  collector to zero also stops collection. Reading is unaffected either way.
-- Data removal: `drop schema blog_insights cascade`, then revoke the two roles.
-  Copies in backups expire with the audited backup retention.
-
-## Privacy text draft (not live)
-
-Bracketed items must be verified before activation.
-
-**EN: Blog reading statistics.** When you open an article, your browser sends
-one request to our own counting service. It contains only which article was
-opened and a broad source category (direct or unknown, this site, search,
-social network, other website). The service adds one to a daily total for that
-article and category. We do not set cookies, store anything on your device,
-create identifiers or store your IP address, full referring address or browser
-details with these totals. Your IP address is necessarily processed in transit
-by our servers [hosting provider and location to be confirmed], held briefly in
-the counting service's memory to limit abuse, and may appear in security logs
-kept for [retention]. Daily totals are deleted after 90 days.
-Database backups may keep them for up to [backup retention] longer. If your
-browser sends Do Not Track or Global Privacy Control, no request is sent. You
-can object at any time via [contact]. Purpose: understanding which articles are
-read. Legal basis: [to be confirmed].
-
-**DE: Statistik zu Blogartikeln.** Wenn Sie einen Artikel öffnen, sendet Ihr
-Browser eine Anfrage an unseren eigenen Zähldienst. Sie enthält nur den
-geöffneten Artikel und eine grobe Herkunftskategorie (direkt oder unbekannt,
-diese Website, Suchmaschine, soziales Netzwerk, andere Website). Der Dienst
-erhöht die Tagessumme für diesen Artikel und diese Kategorie um eins. Wir setzen
-keine Cookies, speichern nichts auf Ihrem Gerät, bilden keine Kennungen und
-speichern weder Ihre IP-Adresse noch die vollständige verweisende Adresse oder
-Browserdaten zu diesen Summen. Ihre IP-Adresse wird bei der Übertragung
-zwangsläufig von unseren Servern verarbeitet [Hoster und Standort zu bestätigen],
-zur Missbrauchsbegrenzung kurz im Arbeitsspeicher des Zähldienstes gehalten und
-kann in Sicherheitsprotokollen erscheinen, die [Speicherdauer] aufbewahrt werden. Tagessummen werden nach 90 Tagen gelöscht. In Datenbanksicherungen
-können sie bis zu [Sicherungsdauer] länger erhalten bleiben. Sendet Ihr Browser
-Do Not Track oder Global Privacy Control, wird keine Anfrage gesendet.
-Widerspruch jederzeit über [Kontakt]. Zweck: verstehen, welche Artikel gelesen
-werden. Rechtsgrundlage: [zu bestätigen].
+Activation and rollback: see `apps/insights-collector/README.md`. Activation
+waits on these facts: the legal basis (GDPR Art. 6, and whether TDDDG § 25
+applies to the browser-side classification), hosting and processors, what the
+ingress logs for the beacon path, error telemetry, backup retention, and
+internal report isolation. "Cookieless" is not treated as an automatic
+exemption. The English and German notice (`privacy.blogStats.*`) ships with
+`[activation: …]` placeholders for exactly those facts. A test fails if
+`k8s/deployment.yaml` enables collection while any placeholder remains, and
+the section is rendered only while collection is enabled.
