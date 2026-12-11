@@ -109,27 +109,24 @@ interpolation to prevent HTML/script injection in the recipient's mail client.
 
 ### 8 — Open-redirect prevention
 
-`callbackUrl` parameters used in OAuth flows and admin-route sign-in redirects
-are validated against a strict allow-list:
+The retired admin-route proxy used the following relative-path allow-list for
+sign-in callbacks:
 
 - Must start with a single `/` (not `//`, which is protocol-relative)
 - Must not start with `/\` (Windows UNC bypass)
 - Must contain no `\r` or `\n` (header injection)
 
-Any value that fails this predicate is replaced with `/`.
-
-- **Implementation**: `isSafeCallbackUrl` / `sanitizeCallbackUrl` in
-  `src/lib/security.ts`; applied in `proxy.ts`
+The helper remains in `src/lib/security.ts`, but the proxy and its admin routes
+have been removed. OAuth redirects use Auth.js's default same-origin redirect
+policy; the relative-path helper is no longer applied to live requests.
 
 ---
 
 ## Architecture notes
 
-- `src/lib/security.ts` — Edge-runtime safe (no `node:crypto`); imported by
-  both server routes and Next.js middleware.
+- `src/lib/security.ts` — Edge-runtime safe (no `node:crypto`); used by server routes.
 - `src/lib/rate-limit.ts` — In-memory sliding-window store; Edge-runtime safe.
-- Token fingerprinting (`createHash`) lives in the route handler to avoid
-  importing `node:crypto` into the Edge middleware bundle.
+- Token fingerprinting (`createHash`) lives in the review route handler.
 
 ---
 

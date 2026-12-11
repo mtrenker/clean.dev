@@ -17,6 +17,16 @@ middot separators (`·`), the non-breaking-free spacing, and the German umlauts.
 
 ---
 
+## Backoffice retirement update
+
+The backoffice has since been removed. `/admin`, `/clients`, `/invoices` (including
+details), `/time`, `/settings`, `/bill`, and `/api/admin/migrate` now return 404
+instead of redirecting to sign-in. There is no admin proxy or database dependency
+in the web app, and local development no longer needs a `@cleandev/db` build.
+Historical route observations below describe the pre-removal site. Existing robots
+exclusions remain for the retired URLs. See [the web README](../README.md#retired-backoffice)
+for the data-preservation boundary.
+
 ## 1. Precedence, authority, and scope
 
 1. The **25 August 2026 positioning brief** is the commercial source of truth. It is not present in

@@ -12,8 +12,8 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc* ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/eslint-config/package.json ./packages/eslint-config/
-COPY packages/db/package.json ./packages/db/
-COPY packages/pm/package.json ./packages/pm/
+COPY packages/docs/package.json ./packages/docs/
+COPY packages/sim/package.json ./packages/sim/
 
 RUN corepack enable pnpm && pnpm i --frozen-lockfile
 
@@ -31,7 +31,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 # Reinstall to ensure workspace links are properly established (uses cache from deps stage)
 RUN corepack enable pnpm && pnpm install --frozen-lockfile
-RUN pnpm run build
+RUN pnpm exec turbo run build --filter=@cleandev/web...
 
 # Production image, copy all the files and run next
 FROM base AS runner
@@ -52,15 +52,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/content ./apps/web/content
 
-# Runtime modules and migration files used by admin-only database migration routes.
-COPY --from=builder --chown=nextjs:nodejs /app/packages/db/package.json ./node_modules/@cleandev/db/package.json
-COPY --from=builder --chown=nextjs:nodejs /app/packages/db/dist ./node_modules/@cleandev/db/dist
-COPY --from=builder --chown=nextjs:nodejs /app/packages/pm/package.json ./node_modules/@cleandev/pm/package.json
-COPY --from=builder --chown=nextjs:nodejs /app/packages/pm/dist ./node_modules/@cleandev/pm/dist
-COPY --from=builder --chown=nextjs:nodejs /app/packages/db/drizzle ./packages/db/drizzle
-
-RUN node --check ./apps/web/server.js \
-  && test -f ./packages/db/drizzle/meta/_journal.json
+RUN node --check ./apps/web/server.js
 
 USER nextjs
 
