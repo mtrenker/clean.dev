@@ -15,6 +15,7 @@ resources:
 - smtp-secrets-sealed.yaml
 - review-link-secrets-sealed.yaml
 - insights-collector.yaml
+- insights-collector-sealed.yaml
 
 namespace: clean-dev
 
