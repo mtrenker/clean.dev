@@ -54,9 +54,9 @@ func TestReportIsZeroFilledAndSelfConsistent(t *testing.T) {
 	latest := day(20)
 	reader := &fakeReader{
 		rows: []CounterRow{
-			{day(15), "basalt-vs-framework-qwen4", "search", 4},
-			{day(15), "basalt-vs-framework-qwen4", "internal", 1},
-			{day(20), "basalt-vs-framework-qwen4", "direct", 2},
+			{day(15), "/work", "search", 4},
+			{day(15), "/work", "internal", 1},
+			{day(20), "/work", "direct", 2},
 		},
 		latest: &latest,
 	}
@@ -85,8 +85,8 @@ func TestReportIsZeroFilledAndSelfConsistent(t *testing.T) {
 	for _, r := range got.Referrals {
 		referrals += r.Views
 	}
-	if daily != 7 || referrals != 7 || len(got.Referrals) != 5 || got.Articles[0].Views != 7 {
-		t.Fatalf("totals daily=%d referrals=%d categories=%d articles=%v", daily, referrals, len(got.Referrals), got.Articles)
+	if daily != 7 || referrals != 7 || len(got.Referrals) != 5 || got.Pages[0].Views != 7 {
+		t.Fatalf("totals daily=%d referrals=%d categories=%d pages=%v", daily, referrals, len(got.Referrals), got.Pages)
 	}
 }
 

@@ -2,11 +2,13 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/netip"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -23,16 +25,30 @@ type Config struct {
 	// says collection has not started.
 	StartsOn       time.Time
 	AllowedOrigins map[string]bool
-	Articles       map[string]bool
+	// Pages is the page catalog: the only page IDs that are counted.
+	Pages map[string]bool
 	// TrustedProxies are the peer networks whose client-address header is
 	// believed. Empty means the header is ignored and the TCP peer is used.
 	TrustedProxies []netip.Prefix
 	ClientIPHeader string
+	// ViewsPerClientPerMinute bounds counted views from one client address.
+	ViewsPerClientPerMinute int
 }
 
-var articleIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,99}$`)
+var (
+	// A page ID is a canonical site path: lowercase segments, no trailing
+	// slash, no query or fragment. The shape check only guards the catalog
+	// files; requests are matched against the catalog itself.
+	pageIDPattern      = regexp.MustCompile(`^/([a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*)?$`)
+	articleSlugPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,99}$`)
+)
 
-const maxArticles = 200
+const (
+	maxPageIDLength = 120
+	maxStaticPages  = 50
+	maxArticles     = 200
+	articlePrefix   = "/blog/"
+)
 
 func loadConfig(getenv func(string) string) (Config, error) {
 	cfg := Config{
@@ -45,6 +61,14 @@ func loadConfig(getenv func(string) string) (Config, error) {
 		AllowedOrigins:    map[string]bool{},
 	}
 	var errs []error
+	cfg.ViewsPerClientPerMinute = 30
+	if raw := strings.TrimSpace(getenv("INSIGHTS_VIEWS_PER_CLIENT_PER_MINUTE")); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > 1000 {
+			errs = append(errs, errors.New("INSIGHTS_VIEWS_PER_CLIENT_PER_MINUTE must be between 1 and 1000"))
+		}
+		cfg.ViewsPerClientPerMinute = n
+	}
 	if cfg.IngestDatabaseURL == "" || cfg.ReportDatabaseURL == "" {
 		errs = append(errs, errors.New("INSIGHTS_INGEST_DATABASE_URL and INSIGHTS_REPORT_DATABASE_URL are required"))
 	}
@@ -73,43 +97,77 @@ func loadConfig(getenv func(string) string) (Config, error) {
 		cfg.TrustedProxies = append(cfg.TrustedProxies, prefix.Masked())
 	}
 
-	articles, err := loadArticles(envOr(getenv, "INSIGHTS_ARTICLES_FILE", "/etc/insights/articles.txt"))
+	pages, err := loadCatalog(
+		envOr(getenv, "INSIGHTS_SITE_PAGES_FILE", "/etc/insights/site-pages.json"),
+		envOr(getenv, "INSIGHTS_ARTICLES_FILE", "/etc/insights/articles.txt"),
+	)
 	if err != nil {
 		errs = append(errs, err)
 	}
-	cfg.Articles = articles
+	cfg.Pages = pages
 
 	return cfg, errors.Join(errs...)
 }
 
-// loadArticles reads one article slug per line. The container image builds
-// this file from apps/web/content/posts, so it always matches the deployed site.
-func loadArticles(path string) (map[string]bool, error) {
-	file, err := os.Open(path)
+// loadCatalog builds the page catalog from the website's static page list
+// (apps/web/src/lib/insights/site-pages.json) and one article slug per line.
+// The container image copies the first and generates the second from
+// apps/web/content/posts, so the catalog matches the deployed site.
+func loadCatalog(staticPagesPath, articlesPath string) (map[string]bool, error) {
+	pages := map[string]bool{}
+
+	raw, err := os.ReadFile(staticPagesPath)
+	if err != nil {
+		return nil, fmt.Errorf("site pages: %w", err)
+	}
+	var static []struct {
+		ID    string `json:"id"`
+		Label string `json:"label"`
+	}
+	decoder := json.NewDecoder(strings.NewReader(string(raw)))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&static); err != nil {
+		return nil, fmt.Errorf("site pages: %w", err)
+	}
+	if len(static) > maxStaticPages {
+		return nil, fmt.Errorf("site pages: %d entries exceeds the limit of %d", len(static), maxStaticPages)
+	}
+	for _, page := range static {
+		if !validPageID(page.ID) || strings.HasPrefix(page.ID, articlePrefix) {
+			return nil, fmt.Errorf("site pages: %q is not a valid static page id", page.ID)
+		}
+		pages[page.ID] = true
+	}
+
+	file, err := os.Open(articlesPath)
 	if err != nil {
 		return nil, fmt.Errorf("article list: %w", err)
 	}
 	defer file.Close()
-
-	articles := map[string]bool{}
+	articles := 0
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
-		id := strings.TrimSpace(scanner.Text())
-		if id == "" {
+		slug := strings.TrimSpace(scanner.Text())
+		if slug == "" {
 			continue
 		}
-		if !articleIDPattern.MatchString(id) {
-			return nil, fmt.Errorf("article list: %q is not a valid article id", id)
+		if !articleSlugPattern.MatchString(slug) {
+			return nil, fmt.Errorf("article list: %q is not a valid article slug", slug)
 		}
-		articles[id] = true
+		articles++
+		pages[articlePrefix+slug] = true
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("article list: %w", err)
 	}
-	if len(articles) > maxArticles {
-		return nil, fmt.Errorf("article list: %d entries exceeds the limit of %d", len(articles), maxArticles)
+	if articles > maxArticles {
+		return nil, fmt.Errorf("article list: %d entries exceeds the limit of %d", articles, maxArticles)
 	}
-	return articles, nil
+	return pages, nil
+}
+
+func validPageID(id string) bool {
+	return len(id) <= maxPageIDLength && pageIDPattern.MatchString(id)
 }
 
 func envOr(getenv func(string) string, key, fallback string) string {

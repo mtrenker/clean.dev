@@ -14,7 +14,7 @@ import (
 )
 
 type recordedView struct {
-	day, article, referral string
+	day, page, referral string
 }
 
 type fakeCounter struct {
@@ -23,13 +23,13 @@ type fakeCounter struct {
 	err   error
 }
 
-func (f *fakeCounter) Increment(_ context.Context, day time.Time, article, referral string) error {
+func (f *fakeCounter) Increment(_ context.Context, day time.Time, page, referral string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.err != nil {
 		return f.err
 	}
-	f.views = append(f.views, recordedView{day.Format(time.DateOnly), article, referral})
+	f.views = append(f.views, recordedView{day.Format(time.DateOnly), page, referral})
 	return nil
 }
 
@@ -41,7 +41,7 @@ func testConfig() Config {
 		ReportToken:    strings.Repeat("t", 40),
 		StartsOn:       time.Date(2026, 12, 11, 0, 0, 0, 0, berlin),
 		AllowedOrigins: map[string]bool{"https://clean.dev": true, "https://www.clean.dev": true},
-		Articles:       map[string]bool{"basalt-vs-framework-qwen4": true},
+		Pages:          map[string]bool{"/": true, "/work": true, "/blog/basalt-vs-framework-qwen4": true},
 		ClientIPHeader: "X-Real-IP",
 	}
 }
@@ -64,7 +64,7 @@ func beacon(body string, mutate ...func(*http.Request)) *http.Request {
 	return req
 }
 
-const validBody = `{"a":"basalt-vs-framework-qwen4","r":"search"}`
+const validBody = `{"p":"/blog/basalt-vs-framework-qwen4","r":"search"}`
 
 func serve(h http.Handler, req *http.Request) int {
 	rec := httptest.NewRecorder()
@@ -77,8 +77,22 @@ func TestIngestCountsAValidViewOnTheBerlinDay(t *testing.T) {
 	if code := serve(newIngest(testConfig(), counter), beacon(validBody)); code != http.StatusNoContent {
 		t.Fatalf("status %d", code)
 	}
-	want := []recordedView{{"2027-01-21", "basalt-vs-framework-qwen4", "search"}}
+	want := []recordedView{{"2027-01-21", "/blog/basalt-vs-framework-qwen4", "search"}}
 	if len(counter.views) != 1 || counter.views[0] != want[0] {
+		t.Fatalf("recorded %v, want %v", counter.views, want)
+	}
+}
+
+func TestIngestCountsStaticPagesToo(t *testing.T) {
+	counter := &fakeCounter{}
+	h := newIngest(testConfig(), counter)
+	for _, body := range []string{`{"p":"/","r":"direct"}`, `{"p":"/work","r":"internal"}`} {
+		if code := serve(h, beacon(body)); code != http.StatusNoContent {
+			t.Fatalf("%s: status %d", body, code)
+		}
+	}
+	want := []recordedView{{"2027-01-21", "/", "direct"}, {"2027-01-21", "/work", "internal"}}
+	if len(counter.views) != 2 || counter.views[0] != want[0] || counter.views[1] != want[1] {
 		t.Fatalf("recorded %v, want %v", counter.views, want)
 	}
 }
@@ -104,13 +118,25 @@ func TestIngestRejectsAndCountsNothing(t *testing.T) {
 			r.Header.Set("Origin", "null")
 			r.Header.Set("Sec-Fetch-Site", "cross-site")
 		}),
-		"wrong content type":  beacon(validBody, func(r *http.Request) { r.Header.Set("Content-Type", "application/x-www-form-urlencoded") }),
-		"unknown article":     beacon(`{"a":"not-an-article","r":"search"}`),
-		"unknown category":    beacon(`{"a":"basalt-vs-framework-qwen4","r":"newsletter"}`),
-		"extra field":         beacon(`{"a":"basalt-vs-framework-qwen4","r":"search","url":"https://x"}`),
+		"wrong content type": beacon(validBody, func(r *http.Request) { r.Header.Set("Content-Type", "application/x-www-form-urlencoded") }),
+		// Only exact catalog IDs count, never arbitrary paths or URLs.
+		"admin page":          beacon(`{"p":"/admin/insights","r":"search"}`),
+		"review token path":   beacon(`{"p":"/reviews/abc123","r":"search"}`),
+		"auth endpoint":       beacon(`{"p":"/api/auth/session","r":"search"}`),
+		"unknown article":     beacon(`{"p":"/blog/not-an-article","r":"search"}`),
+		"path with query":     beacon(`{"p":"/work?ref=x","r":"search"}`),
+		"path with fragment":  beacon(`{"p":"/work#top","r":"search"}`),
+		"trailing slash":      beacon(`{"p":"/work/","r":"search"}`),
+		"other case":          beacon(`{"p":"/Work","r":"search"}`),
+		"full URL":            beacon(`{"p":"https://clean.dev/work","r":"search"}`),
+		"bare slug":           beacon(`{"p":"basalt-vs-framework-qwen4","r":"search"}`),
+		"old article field":   beacon(`{"a":"basalt-vs-framework-qwen4","r":"search"}`),
+		"missing page":        beacon(`{"r":"search"}`),
+		"unknown category":    beacon(`{"p":"/blog/basalt-vs-framework-qwen4","r":"newsletter"}`),
+		"extra field":         beacon(`{"p":"/blog/basalt-vs-framework-qwen4","r":"search","url":"https://x"}`),
 		"trailing data":       beacon(validBody + `{}`),
 		"not json":            beacon(`a=basalt`),
-		"body over 256 bytes": beacon(`{"a":"basalt-vs-framework-qwen4","r":"search"` + strings.Repeat(" ", 300) + `}`),
+		"body over 256 bytes": beacon(`{"p":"/blog/basalt-vs-framework-qwen4","r":"search"` + strings.Repeat(" ", 300) + `}`),
 		"GET":                 httptest.NewRequest(http.MethodGet, BeaconPath, nil),
 	}
 	for name, req := range cases {

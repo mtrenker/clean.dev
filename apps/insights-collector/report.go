@@ -19,7 +19,7 @@ const (
 // CounterRow is one stored daily counter.
 type CounterRow struct {
 	Day      time.Time
-	Article  string
+	Page     string
 	Referral string
 	Views    int64
 }
@@ -39,7 +39,7 @@ type reportResponse struct {
 	CollectionStartedOn *string         `json:"collection_started_on"`
 	LatestViewDay       *string         `json:"latest_view_day"`
 	Daily               []dayCount      `json:"daily"`
-	Articles            []articleCount  `json:"articles"`
+	Pages               []pageCount     `json:"pages"`
 	Referrals           []referralCount `json:"referrals"`
 }
 
@@ -48,7 +48,7 @@ type dayCount struct {
 	Views int64  `json:"views"`
 }
 
-type articleCount struct {
+type pageCount struct {
 	ID    string `json:"id"`
 	Views int64  `json:"views"`
 }
@@ -114,12 +114,12 @@ func (h *ReportHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func buildReport(cfg Config, now, from, to time.Time, rangeDays int, rows []CounterRow, latest *time.Time) reportResponse {
 	byDay := map[string]int64{}
-	byArticle := map[string]int64{}
+	byPage := map[string]int64{}
 	byReferral := map[string]int64{}
 	for _, row := range rows {
 		day := row.Day.Format(time.DateOnly)
 		byDay[day] += row.Views
-		byArticle[row.Article] += row.Views
+		byPage[row.Page] += row.Views
 		byReferral[row.Referral] += row.Views
 	}
 
@@ -130,7 +130,7 @@ func buildReport(cfg Config, now, from, to time.Time, rangeDays int, rows []Coun
 		Timezone:    "Europe/Berlin",
 		GeneratedAt: now.UTC().Format(time.RFC3339),
 		Daily:       make([]dayCount, 0, rangeDays),
-		Articles:    []articleCount{},
+		Pages:       []pageCount{},
 		Referrals:   make([]referralCount, 0, len(referralCategories)),
 	}
 	if !cfg.StartsOn.IsZero() {
@@ -145,10 +145,10 @@ func buildReport(cfg Config, now, from, to time.Time, rangeDays int, rows []Coun
 		key := day.Format(time.DateOnly)
 		report.Daily = append(report.Daily, dayCount{Day: key, Views: byDay[key]})
 	}
-	for id, views := range byArticle {
-		report.Articles = append(report.Articles, articleCount{ID: id, Views: views})
+	for id, views := range byPage {
+		report.Pages = append(report.Pages, pageCount{ID: id, Views: views})
 	}
-	sort.Slice(report.Articles, func(i, j int) bool { return report.Articles[i].ID < report.Articles[j].ID })
+	sort.Slice(report.Pages, func(i, j int) bool { return report.Pages[i].ID < report.Pages[j].ID })
 	for _, category := range referralCategories {
 		report.Referrals = append(report.Referrals, referralCount{Category: category, Views: byReferral[category]})
 	}

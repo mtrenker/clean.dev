@@ -77,8 +77,8 @@ func openTestDB(t *testing.T) *testDB {
 	for _, stmt := range []string{
 		string(schema),
 		string(schema), // re-running must be harmless
-		"ALTER ROLE blog_insights_ingest PASSWORD 'disposable-ingest'",
-		"ALTER ROLE blog_insights_report PASSWORD 'disposable-report'",
+		"ALTER ROLE site_insights_ingest PASSWORD 'disposable-ingest'",
+		"ALTER ROLE site_insights_report PASSWORD 'disposable-report'",
 	} {
 		if _, err := admin.Exec(ctx, stmt); err != nil {
 			t.Fatal(err)
@@ -93,8 +93,8 @@ func openTestDB(t *testing.T) *testDB {
 	return &testDB{
 		admin:     admin,
 		adminURL:  u.String(),
-		ingestURL: roleURL("blog_insights_ingest", "disposable-ingest"),
-		reportURL: roleURL("blog_insights_report", "disposable-report"),
+		ingestURL: roleURL("site_insights_ingest", "disposable-ingest"),
+		reportURL: roleURL("site_insights_report", "disposable-report"),
 	}
 }
 
@@ -118,7 +118,7 @@ func TestIntegrationBeaconToReport(t *testing.T) {
 	report := &ReportHandler{cfg: cfg, reader: s, now: func() time.Time { return fixedNow }}
 
 	for _, r := range []string{"search", "search", "internal"} {
-		if code := serve(ingest, beacon(`{"a":"basalt-vs-framework-qwen4","r":"`+r+`"}`)); code != http.StatusNoContent {
+		if code := serve(ingest, beacon(`{"p":"/blog/basalt-vs-framework-qwen4","r":"`+r+`"}`)); code != http.StatusNoContent {
 			t.Fatalf("ingest status %d", code)
 		}
 	}
@@ -151,7 +151,7 @@ func TestIntegrationConcurrentIncrementsAreNotLost(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for range 20 {
-				errs <- s.Increment(context.Background(), day, "basalt-vs-framework-qwen4", "direct")
+				errs <- s.Increment(context.Background(), day, "/blog/basalt-vs-framework-qwen4", "direct")
 			}
 		}()
 	}
@@ -163,7 +163,7 @@ func TestIntegrationConcurrentIncrementsAreNotLost(t *testing.T) {
 		}
 	}
 	var views int
-	if err := db.admin.QueryRow(context.Background(), "SELECT views FROM blog_insights.daily_views").Scan(&views); err != nil || views != 400 {
+	if err := db.admin.QueryRow(context.Background(), "SELECT views FROM site_insights.daily_views").Scan(&views); err != nil || views != 400 {
 		t.Fatalf("views %d (%v), want 400", views, err)
 	}
 }
@@ -174,7 +174,7 @@ func TestIntegrationRetentionKeepsExactlyNinetyDays(t *testing.T) {
 	ctx := context.Background()
 	today := berlinDay(fixedNow)
 	for _, back := range []int{0, 89, 90, 200} {
-		if err := s.Increment(ctx, today.AddDate(0, 0, -back), "basalt-vs-framework-qwen4", "other"); err != nil {
+		if err := s.Increment(ctx, today.AddDate(0, 0, -back), "/blog/basalt-vs-framework-qwen4", "other"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -183,7 +183,7 @@ func TestIntegrationRetentionKeepsExactlyNinetyDays(t *testing.T) {
 		t.Fatalf("deleted %d (%v), want 2", deleted, err)
 	}
 	var oldest time.Time
-	if err := db.admin.QueryRow(ctx, "SELECT min(day) FROM blog_insights.daily_views").Scan(&oldest); err != nil {
+	if err := db.admin.QueryRow(ctx, "SELECT min(day) FROM site_insights.daily_views").Scan(&oldest); err != nil {
 		t.Fatal(err)
 	}
 	if got := oldest.Format(time.DateOnly); got != today.AddDate(0, 0, -89).Format(time.DateOnly) {
@@ -199,18 +199,18 @@ func TestIntegrationRolesAreLeastPrivilege(t *testing.T) {
 	}
 	mustFail := map[string][]string{
 		db.reportURL: {
-			"INSERT INTO blog_insights.daily_views VALUES (current_date, 'a', 'direct', 1)",
-			"DELETE FROM blog_insights.daily_views",
+			"INSERT INTO site_insights.daily_views VALUES (current_date, 'a', 'direct', 1)",
+			"DELETE FROM site_insights.daily_views",
 			"SELECT * FROM public.unrelated",
-			"CREATE TABLE blog_insights.x (id int)",
+			"CREATE TABLE site_insights.x (id int)",
 		},
 		db.ingestURL: {
-			"UPDATE blog_insights.daily_views SET article_id = 'b'",
-			"DROP TABLE blog_insights.daily_views",
-			"TRUNCATE blog_insights.daily_views",
+			"UPDATE site_insights.daily_views SET page_id = '/b'",
+			"DROP TABLE site_insights.daily_views",
+			"TRUNCATE site_insights.daily_views",
 			"SELECT * FROM public.unrelated",
-			"CREATE TABLE blog_insights.x (id int)",
-			"INSERT INTO blog_insights.daily_views VALUES (current_date, 'a', 'newsletter', 1)",
+			"CREATE TABLE site_insights.x (id int)",
+			"INSERT INTO site_insights.daily_views VALUES (current_date, '/work', 'newsletter', 1)",
 		},
 	}
 	for roleURL, statements := range mustFail {
@@ -230,7 +230,7 @@ func TestIntegrationRolesAreLeastPrivilege(t *testing.T) {
 func TestIntegrationDatabaseDownNeverDelaysTheReader(t *testing.T) {
 	cfg := testConfig()
 	// Nothing listens on port 1; connecting fails or times out.
-	cfg.IngestDatabaseURL = "postgres://blog_insights_ingest@127.0.0.1:1/none?connect_timeout=1"
+	cfg.IngestDatabaseURL = "postgres://site_insights_ingest@127.0.0.1:1/none?connect_timeout=1"
 	cfg.ReportDatabaseURL = cfg.IngestDatabaseURL
 	s, err := NewStore(context.Background(), cfg)
 	if err != nil {

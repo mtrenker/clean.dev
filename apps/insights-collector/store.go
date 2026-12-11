@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Store uses two pools with different roles: blog_insights_ingest can only
-// count and apply retention; blog_insights_report can only read.
+// Store uses two pools with different roles: site_insights_ingest can only
+// count and apply retention; site_insights_report can only read.
 type Store struct {
 	ingest *pgxpool.Pool
 	report *pgxpool.Pool
@@ -53,18 +53,18 @@ func (s *Store) Close() {
 
 // Increment is one atomic upsert; concurrent views of the same counter
 // serialise on the row and none are lost.
-func (s *Store) Increment(ctx context.Context, day time.Time, articleID, referral string) error {
+func (s *Store) Increment(ctx context.Context, day time.Time, pageID, referral string) error {
 	_, err := s.ingest.Exec(ctx, `
-		INSERT INTO blog_insights.daily_views AS v (day, article_id, referral, views)
+		INSERT INTO site_insights.daily_views AS v (day, page_id, referral, views)
 		VALUES ($1, $2, $3, 1)
-		ON CONFLICT (day, article_id, referral) DO UPDATE SET views = v.views + 1`,
-		day.Format(time.DateOnly), articleID, referral)
+		ON CONFLICT (day, page_id, referral) DO UPDATE SET views = v.views + 1`,
+		day.Format(time.DateOnly), pageID, referral)
 	return err
 }
 
 // DeleteBefore removes counters older than the first kept day.
 func (s *Store) DeleteBefore(ctx context.Context, firstKeptDay time.Time) (int64, error) {
-	tag, err := s.ingest.Exec(ctx, `DELETE FROM blog_insights.daily_views WHERE day < $1`, firstKeptDay.Format(time.DateOnly))
+	tag, err := s.ingest.Exec(ctx, `DELETE FROM site_insights.daily_views WHERE day < $1`, firstKeptDay.Format(time.DateOnly))
 	if err != nil {
 		return 0, err
 	}
@@ -79,7 +79,7 @@ func (s *Store) ReadRange(ctx context.Context, from, to time.Time) ([]CounterRow
 	defer tx.Rollback(ctx)
 
 	rows, err := tx.Query(ctx, `
-		SELECT day, article_id, referral, views FROM blog_insights.daily_views
+		SELECT day, page_id, referral, views FROM site_insights.daily_views
 		WHERE day BETWEEN $1 AND $2 AND views > 0`,
 		from.Format(time.DateOnly), to.Format(time.DateOnly))
 	if err != nil {
@@ -87,7 +87,7 @@ func (s *Store) ReadRange(ctx context.Context, from, to time.Time) ([]CounterRow
 	}
 	counters, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (CounterRow, error) {
 		var c CounterRow
-		err := row.Scan(&c.Day, &c.Article, &c.Referral, &c.Views)
+		err := row.Scan(&c.Day, &c.Page, &c.Referral, &c.Views)
 		return c, err
 	})
 	if err != nil {
@@ -95,7 +95,7 @@ func (s *Store) ReadRange(ctx context.Context, from, to time.Time) ([]CounterRow
 	}
 
 	var latest *time.Time
-	if err := tx.QueryRow(ctx, `SELECT max(day) FROM blog_insights.daily_views WHERE views > 0`).Scan(&latest); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT max(day) FROM site_insights.daily_views WHERE views > 0`).Scan(&latest); err != nil {
 		return nil, nil, err
 	}
 	return counters, latest, tx.Commit(ctx)

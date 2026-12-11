@@ -48,7 +48,7 @@ const (
 
 // Counter is the only write the public endpoint can cause.
 type Counter interface {
-	Increment(ctx context.Context, day time.Time, articleID, referral string) error
+	Increment(ctx context.Context, day time.Time, pageID, referral string) error
 }
 
 // ingestStats are process-local counts, logged as an hourly summary.
@@ -66,7 +66,7 @@ type IngestHandler struct {
 }
 
 type viewRequest struct {
-	Article  string `json:"a"`
+	Page     string `json:"p"`
 	Referral string `json:"r"`
 }
 
@@ -100,7 +100,8 @@ func (h *IngestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.reject(w, status)
 		return
 	}
-	if !h.cfg.Articles[view.Article] || !isReferralCategory(view.Referral) {
+	// Only catalog pages count: a well-formed path that is not in it is refused.
+	if !h.cfg.Pages[view.Page] || !isReferralCategory(view.Referral) {
 		h.reject(w, http.StatusBadRequest)
 		return
 	}
@@ -118,7 +119,7 @@ func (h *IngestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), writeTimeout)
 	defer cancel()
-	if err := h.counter.Increment(ctx, day, view.Article, view.Referral); err != nil {
+	if err := h.counter.Increment(ctx, day, view.Page, view.Referral); err != nil {
 		// Reading is never affected: the view is lost and only the error class is kept.
 		h.stats.failed.Add(1)
 		if h.onError != nil {

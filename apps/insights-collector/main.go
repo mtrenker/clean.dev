@@ -1,4 +1,4 @@
-// Command insights-collector counts blog article views as daily aggregates
+// Command insights-collector counts public page views as daily aggregates
 // and serves an internal report. See README.md.
 package main
 
@@ -44,11 +44,11 @@ func run(logger *slog.Logger) error {
 	}
 	logger.Info("collector starting",
 		"ingest_addr", cfg.IngestAddr, "report_addr", cfg.ReportAddr,
-		"articles", len(cfg.Articles), "collection_starts_on", activated,
+		"pages", len(cfg.Pages), "collection_starts_on", activated,
 		"trusted_proxy_networks", len(cfg.TrustedProxies))
 
 	stats := &ingestStats{}
-	limiter := NewLimiter(30, 10_000, 50)
+	limiter := NewLimiter(cfg.ViewsPerClientPerMinute, 10_000, 50)
 	go func() {
 		ticker := time.NewTicker(5 * time.Second)
 		defer ticker.Stop()

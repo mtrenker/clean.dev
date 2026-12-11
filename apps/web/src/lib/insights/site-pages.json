@@ -1,0 +1,11 @@
+[
+  { "id": "/", "label": "Home" },
+  { "id": "/work", "label": "Work" },
+  { "id": "/work/ai-assisted-engineering", "label": "AI-assisted engineering in practice" },
+  { "id": "/contact", "label": "Contact" },
+  { "id": "/blog", "label": "Articles" },
+  { "id": "/imprint", "label": "Imprint" },
+  { "id": "/privacy", "label": "Privacy policy" },
+  { "id": "/workflow-simulator", "label": "Workflow simulator" },
+  { "id": "/docs-editor", "label": "Document editor" }
+]
