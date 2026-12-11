@@ -13,6 +13,7 @@ resources:
 - nextauth-secrets-sealed.yaml
 - smtp-secrets-sealed.yaml
 - review-link-secrets-sealed.yaml
+- insights-collector.yaml
 
 namespace: clean-dev
 
@@ -20,6 +21,9 @@ namespace: clean-dev
 images:
 - name: ghcr.io/mtrenker/clean-dev
   newTag: sha-32b3623
+# Set by CI on the first main build; the Deployment runs no pods until activation.
+- name: ghcr.io/mtrenker/clean-dev-insights-collector
+  newTag: sha-pending
 
 # Common labels applied to all resources
 commonLabels:

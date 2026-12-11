@@ -31,6 +31,7 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: mtrenker/clean-dev
+  COLLECTOR_IMAGE_NAME: mtrenker/clean-dev-insights-collector
 
 jobs:
   quality-gate:
@@ -85,6 +86,32 @@ jobs:
           src/components/ui/form-field.integration.test.tsx
           src/lib/site-metadata.test.ts
           src/lib/structured-data.test.ts
+          src/lib/insights
+          src/components/insights
+          src/app/admin/insights
+          src/app/privacy/blog-stats-disclosure.test.tsx
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/insights-collector/go.mod
+          cache-dependency-path: apps/insights-collector/go.sum
+
+      - name: Test the insights collector against a disposable PostgreSQL
+        working-directory: apps/insights-collector
+        env:
+          # The tests refuse any server without this cluster_name.
+          INSIGHTS_TEST_DATABASE_URL: postgres://postgres:disposable@127.0.0.1:55432/postgres?sslmode=disable
+        run: |
+          docker run -d --name insights-disposable-pg -p 127.0.0.1:55432:5432 \
+            -e POSTGRES_PASSWORD=disposable postgres:17-alpine -c cluster_name=insights-disposable
+          for attempt in $(seq 1 30); do
+            docker exec insights-disposable-pg pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 && break
+            sleep 1
+          done
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -count=1 ./...
 
       - name: Install browsers and PDF inspection tools
         run: |
@@ -166,6 +193,49 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Extract collector metadata
+        id: collector-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.COLLECTOR_IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=sha-
+            type=ref,event=branch
+            type=ref,event=pr
+
+      - name: Build and push collector image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/insights-collector/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: ${{ steps.collector-meta.outputs.tags }}
+          labels: ${{ steps.collector-meta.outputs.labels }}
+          cache-from: type=gha,scope=insights-collector
+          cache-to: type=gha,mode=max,scope=insights-collector
+
+      - name: Smoke test collector image
+        if: github.event_name == 'pull_request'
+        run: |
+          IMAGE_TAG=$(echo "${{ steps.collector-meta.outputs.tags }}" | head -n1)
+          # Not activated and no database: it must start, answer health,
+          # drop views and refuse the report without a token.
+          CONTAINER_ID=$(docker run -d -p 127.0.0.1:18080:8080 -p 127.0.0.1:18081:8081 \
+            -e INSIGHTS_INGEST_DATABASE_URL=postgres://nobody@127.0.0.1:1/none \
+            -e INSIGHTS_REPORT_DATABASE_URL=postgres://nobody@127.0.0.1:1/none \
+            -e INSIGHTS_REPORT_TOKEN=smoke-test-token-smoke-test-token-0000 \
+            "$IMAGE_TAG")
+          trap 'docker logs "$CONTAINER_ID"; docker rm -f "$CONTAINER_ID"' EXIT
+          for attempt in $(seq 1 15); do
+            curl --fail --silent http://127.0.0.1:18080/healthz && break
+            sleep 1
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://clean.dev' -H 'Content-Type: application/json' \
+            --data '{"a":"basalt-vs-framework-qwen4","r":"direct"}' http://127.0.0.1:18080/beacon/v1/view)" = 204
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:18081/internal/v1/report?range=30')" = 401
+          echo "collector image starts disabled and refuses the report without a token"
+
       - name: Smoke test Docker image
         if: github.event_name == 'pull_request'
         run: |
@@ -231,6 +301,7 @@ jobs:
           grep -q 'name: REVIEW_RECIPIENT_EMAIL' k8s/deployment.yaml
           grep -q 'name: NEXTAUTH_URL' k8s/deployment.yaml
           grep -q 'name: review-links-config-preflight' k8s/deployment.yaml
+          scripts/check-insights-manifests.sh /tmp/k8s-rendered.yaml
 
       - name: Update Kustomize image tag
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -239,6 +310,8 @@ jobs:
           # Extract the immutable SHA-based tag (format: sha-<sha>)
           NEW_TAG=$(echo "${{ steps.meta.outputs.tags }}" | grep -E 'sha-[a-f0-9]+' | head -n1 | cut -d':' -f2)
           kustomize edit set image ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${NEW_TAG}
+          COLLECTOR_TAG=$(echo "${{ steps.collector-meta.outputs.tags }}" | grep -E 'sha-[a-f0-9]+' | head -n1 | cut -d':' -f2)
+          kustomize edit set image ${{ env.REGISTRY }}/${{ env.COLLECTOR_IMAGE_NAME }}:${COLLECTOR_TAG}
           cat kustomization.yaml
 
       - name: Commit and push kustomization
