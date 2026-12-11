@@ -1,4 +1,4 @@
-# Blog insights collector (apps/insights-collector). Shipped disabled:
+# Site insights collector (apps/insights-collector). Shipped disabled:
 # replicas 0 and no activation date. See apps/insights-collector/README.md
 # before changing either.
 #
@@ -114,7 +114,7 @@ spec:
       targetPort: report
 ---
 # Only the exact beacon path, with access logging off so ingress logs keep
-# no record of who read which article. Verify both at activation.
+# no record of who read which page. Verify both at activation.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

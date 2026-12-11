@@ -31,10 +31,10 @@ const PrivacyPage = async () => {
   const noCookies = isGerman ? 'keine Tracking-Cookies' : 'no tracking cookies';
   const externalBooking = isGerman ? 'externe Terminbuchung' : 'external appointment booking';
 
-  // Blog statistics are described only while collection is actually enabled.
+  // Website statistics are described only while collection is actually enabled.
   const sectionIds = [
     'controller', 'contactForm', 'booking', 'reviewFlow', 'hosting',
-    ...(isCollectionEnabled() ? ['blogStats'] : []),
+    ...(isCollectionEnabled() ? ['siteStats'] : []),
     'rights', 'authority',
   ];
   const sections = sectionIds.map((id) => intl.formatMessage({ id: `privacy.${id}.heading` }));
@@ -162,20 +162,20 @@ const PrivacyPage = async () => {
               </div>
             </LegalCard>
 
-            {sectionIds.includes('blogStats') ? (
-              <LegalCard meta={meta('blogStats')} title={intl.formatMessage({ id: 'privacy.blogStats.heading' })}>
+            {sectionIds.includes('siteStats') ? (
+              <LegalCard meta={meta('siteStats')} title={intl.formatMessage({ id: 'privacy.siteStats.heading' })}>
                 <div className="space-y-3">
-                  <p>{intl.formatMessage({ id: 'privacy.blogStats.p1' })}</p>
-                  <p>{intl.formatMessage({ id: 'privacy.blogStats.p2' })}</p>
-                  <p>{intl.formatMessage({ id: 'privacy.blogStats.p3' })}</p>
-                  <p>{intl.formatMessage({ id: 'privacy.blogStats.p4' })}</p>
+                  <p>{intl.formatMessage({ id: 'privacy.siteStats.p1' })}</p>
+                  <p>{intl.formatMessage({ id: 'privacy.siteStats.p2' })}</p>
+                  <p>{intl.formatMessage({ id: 'privacy.siteStats.p3' })}</p>
+                  <p>{intl.formatMessage({ id: 'privacy.siteStats.p4' })}</p>
                   {(['purpose', 'recipient', 'securityLogs', 'retention', 'backups', 'legalBasis'] as const).map((fact) => (
                     <p key={fact}>
-                      <strong>{intl.formatMessage({ id: `privacy.blogStats.${fact}` })}</strong>{' '}
-                      {intl.formatMessage({ id: `privacy.blogStats.${fact}Value` })}
+                      <strong>{intl.formatMessage({ id: `privacy.siteStats.${fact}` })}</strong>{' '}
+                      {intl.formatMessage({ id: `privacy.siteStats.${fact}Value` })}
                     </p>
                   ))}
-                  <p>{intl.formatMessage({ id: 'privacy.blogStats.objection' })} <a href="mailto:info@clean.dev">info@clean.dev</a>.</p>
+                  <p>{intl.formatMessage({ id: 'privacy.siteStats.objection' })} <a href="mailto:info@clean.dev">info@clean.dev</a>.</p>
                 </div>
               </LegalCard>
             ) : null}

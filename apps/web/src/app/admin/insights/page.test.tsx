@@ -39,7 +39,7 @@ describe('/admin/insights', () => {
   it('tells an admin when this deployment has no report service', async () => {
     authMock.mockResolvedValue({ user: { role: 'admin', provider: 'github' } });
     render(await page());
-    expect(screen.getByRole('heading', { level: 1, name: 'Blog insights' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Site insights' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Insights are unavailable right now' })).toBeTruthy();
     expect(screen.getByText(/no report service configured/)).toBeTruthy();
     expect(screen.getByRole('link', { name: '30 days' }).getAttribute('aria-current')).toBe('page');
@@ -53,7 +53,7 @@ describe('/admin/insights', () => {
       range_days: 7, from: '2027-01-15', to: '2027-01-21', timezone: 'Europe/Berlin',
       generated_at: '2027-01-21T10:00:00Z', collection_started_on: '2027-01-18', latest_view_day: '2027-01-21',
       daily: ['15', '16', '17', '18', '19', '20', '21'].map((d) => ({ day: `2027-01-${d}`, views: d === '21' ? 4 : 0 })),
-      articles: [{ id: 'basalt-vs-framework-qwen4', views: 4 }],
+      pages: [{ id: '/blog/basalt-vs-framework-qwen4', views: 1 }, { id: '/work', views: 3 }],
       referrals: [{ category: 'direct', views: 1 }, { category: 'internal', views: 3 }],
     }));
 
@@ -62,6 +62,11 @@ describe('/admin/insights', () => {
     expect(screen.getByText('page views in the last 7 days')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Qwen4 on two local setups: a quick speed test' }).getAttribute('href'))
       .toBe('/blog/basalt-vs-framework-qwen4');
+    // Static pages carry their public label and link to themselves; the most viewed comes first.
+    const pages = screen.getByRole('list', { name: 'Views by page' });
+    const links = Array.from(pages.querySelectorAll('a')).map((a) => [a.textContent, a.getAttribute('href')]);
+    expect(links[0]).toEqual(['Work', '/work']);
+    expect(links).toContainEqual(['Workflow simulator', '/workflow-simulator']);
     expect(screen.getByText(/Collection started on 18 Jan 2027/)).toBeTruthy();
   });
 });

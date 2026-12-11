@@ -196,7 +196,7 @@ spec:
                 secretKeyRef:
                   name: review-link-secrets
                   key: feature-flag
-            # Blog insights. Collection stays off until the activation steps in
+            # Site insights. Collection stays off until the activation steps in
             # apps/insights-collector/README.md are complete. The token is
             # optional so the site runs without the analytics secret.
             - name: INSIGHTS_BEACON_ENABLED

@@ -119,7 +119,7 @@ const ReadyBody = ({ view }: { view: Extract<InsightsView, { status: 'ready' }> 
 
     {view.total === 0 ? (
       <StateMessage title={`No views recorded in the last ${view.rangeDays} days`}>
-        <p>Nobody may have opened an article, or views may not be reaching the counter. This page cannot tell the two apart.</p>
+        <p>Nobody may have opened a page, or views may not be reaching the counter. This page cannot tell the two apart.</p>
       </StateMessage>
     ) : (
       <Panel title="Daily views" titleId="insights-trend">
@@ -128,8 +128,8 @@ const ReadyBody = ({ view }: { view: Extract<InsightsView, { status: 'ready' }> 
     )}
 
     <div className="grid items-start gap-6 lg:grid-cols-2">
-      <Panel title="By article" titleId="insights-articles">
-        <ShareList rows={view.articles} label="Views by article" showBars={view.showArticleShare} />
+      <Panel title="By page" titleId="insights-pages">
+        <ShareList rows={view.pages} label="Views by page" />
       </Panel>
       <Panel title="Where readers came from" titleId="insights-sources" aside="Broad categories. Referring addresses are not kept.">
         <ShareList rows={view.referrals} label="Views by source" showBars={view.total > 0} />
@@ -157,7 +157,7 @@ export const InsightsDashboard = ({ view, ranges, reloadHref }: InsightsDashboar
         <header className="mb-8 flex flex-wrap items-end justify-between gap-6">
           <div>
             <Eyebrow tone="muted">Admin</Eyebrow>
-            <h1 className="mt-5 text-4xl font-medium tracking-[-0.04em] text-[var(--site-ink)] md:text-5xl">Blog insights</h1>
+            <h1 className="mt-5 text-4xl font-medium tracking-[-0.04em] text-[var(--site-ink)] md:text-5xl">Site insights</h1>
           </div>
           <RangeNav options={ranges} />
         </header>
@@ -180,7 +180,7 @@ export const InsightsDashboard = ({ view, ranges, reloadHref }: InsightsDashboar
             )}
           >
             <p>{view.message} No numbers are shown, because they could be wrong.</p>
-            <p>Reading the blog is not affected. Views may not be counted while the service is down.</p>
+            <p>Reading the site is not affected. Views may not be counted while the service is down.</p>
           </StateMessage>
         ) : null}
       </SiteContainer>

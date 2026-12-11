@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { IBM_Plex_Mono, Source_Sans_3 } from 'next/font/google';
-import { FIXTURE_ARTICLES, fixtureResult, type FixtureScenario } from './fixtures';
+import { FIXTURE_PAGES, fixtureResult, type FixtureScenario } from './fixtures';
 import { InsightsDashboard } from './insights-dashboard';
 import type { RangeDays } from '@/lib/insights/report-contract';
 import { rangeOptions, toInsightsView } from './insights-view';
@@ -12,7 +12,7 @@ const fontSans = Source_Sans_3({ subsets: ['latin'], weight: ['400', '500', '600
 const fontMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '600'], display: 'swap', variable: '--font-mono-google' });
 
 /**
- * Fixture states of /admin/insights (docs/blog-insights-design.md). Every
+ * Fixture states of /admin/insights (docs/site-insights-design.md). Every
  * number is invented; no collector, database or auth is involved. Range links
  * are intercepted here; the real page renders ?range=N on the server.
  */
@@ -32,7 +32,7 @@ const FixturePreview = ({ scenario, initialRange }: { scenario: FixtureScenario;
         Storybook fixture data (clock: 20 Jan 2027). Not connected to a collector.
       </p>
       <InsightsDashboard
-        view={toInsightsView(fixtureResult(scenario, range), FIXTURE_ARTICLES, range)}
+        view={toInsightsView(fixtureResult(scenario, range), FIXTURE_PAGES, range)}
         ranges={rangeOptions(range, (days) => `/admin/insights?range=${days}`)}
         reloadHref="?"
       />
@@ -48,7 +48,7 @@ const SiteTheme = ({ theme, children }: { theme: string; children: React.ReactNo
 };
 
 const meta: Meta<typeof FixturePreview> = {
-  title: 'Admin/Blog insights',
+  title: 'Admin/Site insights',
   component: FixturePreview,
   decorators: [
     (Story, context) => (

@@ -16,7 +16,7 @@ const report = {
   collection_started_on: '2026-12-11',
   latest_view_day: '2027-01-21',
   daily: [{ day: '2027-01-21', views: 3 }],
-  articles: [{ id: 'basalt-vs-framework-qwen4', views: 3 }],
+  pages: [{ id: '/blog/basalt-vs-framework-qwen4', views: 3 }],
   referrals: [{ category: 'search', views: 3 }],
 };
 

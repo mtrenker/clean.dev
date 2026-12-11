@@ -1,7 +1,8 @@
 # Insights collector
 
-Counts blog article views as daily totals and serves an internal report to
-`/admin/insights`. Design and privacy rules: `apps/web/docs/blog-insights-design.md`.
+Counts views of the website's public pages as daily totals and serves an
+internal report to `/admin/insights`. Design and privacy rules:
+`apps/web/docs/site-insights-design.md`.
 
 **It is shipped disabled.** The Deployment has 0 replicas and no activation
 date, and the website flag `INSIGHTS_BEACON_ENABLED` is `"false"`. Nothing is
@@ -17,15 +18,31 @@ counted until the activation steps below are done in reviewed changes.
 
 | Variable | Meaning |
 | --- | --- |
-| `INSIGHTS_INGEST_DATABASE_URL` | Connection for role `blog_insights_ingest` (required) |
-| `INSIGHTS_REPORT_DATABASE_URL` | Connection for role `blog_insights_report` (required) |
+| `INSIGHTS_INGEST_DATABASE_URL` | Connection for role `site_insights_ingest` (required) |
+| `INSIGHTS_REPORT_DATABASE_URL` | Connection for role `site_insights_report` (required) |
 | `INSIGHTS_REPORT_TOKEN` | Shared with the website, at least 32 characters (required) |
 | `INSIGHTS_COLLECTION_STARTS_ON` | Activation date, `YYYY-MM-DD`, Europe/Berlin. Empty: nothing is counted and the report says collection has not started |
 | `INSIGHTS_TRUSTED_PROXY_CIDRS` | Networks whose `X-Real-IP` header is believed (the ingress controller pods). Empty: the header is ignored |
 | `INSIGHTS_CLIENT_IP_HEADER` | Defaults to `X-Real-IP` |
+| `INSIGHTS_VIEWS_PER_CLIENT_PER_MINUTE` | Counted views per client address and minute, 1 to 1000. Defaults to 30 (see "Client addresses") |
 | `INSIGHTS_ALLOWED_ORIGINS` | Defaults to `https://clean.dev,https://www.clean.dev` |
-| `INSIGHTS_ARTICLES_FILE` | Defaults to `/etc/insights/articles.txt`, which the image builds from `apps/web/content/posts` |
+| `INSIGHTS_SITE_PAGES_FILE` | Static part of the page catalog. Defaults to `/etc/insights/site-pages.json`, copied into the image from `apps/web/src/lib/insights/site-pages.json` |
+| `INSIGHTS_ARTICLES_FILE` | Article part of the page catalog, one slug per line, counted as `/blog/<slug>`. Defaults to `/etc/insights/articles.txt`, which the image builds from `apps/web/content/posts` |
 | `INSIGHTS_INGEST_ADDR`, `INSIGHTS_REPORT_ADDR` | Default `:8080`, `:8081` |
+
+### Page catalog
+
+Only pages in the catalog are counted; any other page ID is refused with 400.
+The website and the collector image read the same sources:
+
+- A new **article** needs nothing extra: the next deploy adds `/blog/<slug>`.
+- A new **static page** needs one line in
+  `apps/web/src/lib/insights/site-pages.json` (its path and dashboard label).
+  `apps/web/src/lib/insights/pages.test.ts` fails until every app route with a
+  `page.tsx` is either listed there or deliberately excluded (admin pages,
+  personal review links).
+- Both images must come from the same commit, which the deploy workflow
+  ensures. A page the collector does not know yet is dropped, not miscounted.
 
 The website reads `INSIGHTS_BEACON_ENABLED` (production only, exactly `"true"`),
 `INSIGHTS_REPORT_URL` and `INSIGHTS_REPORT_TOKEN`. All three are server-side.
@@ -33,7 +50,7 @@ The website reads `INSIGHTS_BEACON_ENABLED` (production only, exactly `"true"`),
 ### Client addresses
 
 The collector rate-limits by client address in memory only: 30 views per
-minute per address (IPv6 by /64), cleared every minute, at most 10,000
+minute per address by default (IPv6 by /64), cleared every minute, at most 10,000
 addresses, plus 50 writes per second overall. Behind the ingress, the TCP peer
 is the ingress controller. The `X-Real-IP` header is believed only when the
 peer is inside `INSIGHTS_TRUSTED_PROXY_CIDRS`. Otherwise every reader shares
@@ -73,19 +90,19 @@ of the website.
    passwords:
    ```bash
    docker exec -i insights-disposable-pg psql -U postgres -d postgres -v ON_ERROR_STOP=1 < apps/insights-collector/schema.sql
-   docker exec insights-disposable-pg psql -U postgres -c "ALTER ROLE blog_insights_ingest PASSWORD 'disposable-ingest'" \
-     -c "ALTER ROLE blog_insights_report PASSWORD 'disposable-report'"
+   docker exec insights-disposable-pg psql -U postgres -c "ALTER ROLE site_insights_ingest PASSWORD 'disposable-ingest'" \
+     -c "ALTER ROLE site_insights_report PASSWORD 'disposable-report'"
    ```
 2. Start the collector (`dev/run-collector.sh`), the proxy (`dev/run-proxy.sh`)
    and the website (`dev/run-web.sh`, which builds and runs `next start` with
    collection enabled and dummy auth values).
-3. Open <http://127.0.0.1:8088/blog/basalt-vs-framework-qwen4>, then
+3. Open <http://127.0.0.1:8088/> and a few pages, then
    <http://127.0.0.1:3100/admin/insights> as a GitHub admin. Or run the browser
    checks, which mint a local admin session from the local `AUTH_SECRET` and
    refuse any non-loopback URL:
    ```bash
    cd apps/web && INSIGHTS_E2E=1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:8088 \
-     pnpm exec playwright test e2e/blog-insights.spec.ts --workers=1
+     pnpm exec playwright test e2e/site-insights.spec.ts --workers=1
    ```
 
 ## Provisioning (operator, not automated)
@@ -94,14 +111,14 @@ Done once, before activation, by someone authorized to change the production
 database. Nothing in CI or Argo CD runs these steps.
 
 1. Apply the schema in the existing database as the PostgreSQL superuser. It
-   creates the `blog_insights` schema, its table and the
-   `blog_insights_owner`, `blog_insights_ingest` and `blog_insights_report`
+   creates the `site_insights` schema, its table and the
+   `site_insights_owner`, `site_insights_ingest` and `site_insights_report`
    roles. It is idempotent and never drops anything.
    ```bash
    kubectl -n clean-dev exec -i clean-dev-pg-1 -- psql -U postgres -d cleandev -v ON_ERROR_STOP=1 < apps/insights-collector/schema.sql
    ```
-2. Set the two passwords interactively (`\password blog_insights_ingest`,
-   `\password blog_insights_report`) so they stay out of files and history.
+2. Set the two passwords interactively (`\password site_insights_ingest`,
+   `\password site_insights_report`) so they stay out of files and history.
 3. Create a SealedSecret named `insights-collector` in `clean-dev` with
    `ingest-database-url`, `report-database-url` (host
    `clean-dev-pg-rw.clean-dev.svc:5432`, database `cleandev`,
@@ -119,7 +136,7 @@ Each step is a reviewed change. Step 1 has to be live before step 3.
    collector pods. `scripts/check-insights-manifests.sh` fails CI if the
    collector gets replicas first.
 2. **Confirm the open facts.** Each item answers one of the `[activation: …]`
-   placeholders in `privacy.blogStats.*` (English and German):
+   placeholders in `privacy.siteStats.*` (English and German):
    - Legal basis, including whether TDDDG § 25 applies to the browser-side
      classification. "Cookieless" is not an automatic exemption.
    - Hosting provider, location and processors for the collector and its
@@ -164,10 +181,10 @@ Each step is a reviewed change. Step 1 has to be live before step 3.
 
 ## Verification after activation
 
-- `/privacy` shows "Blog reading statistics" with no placeholders.
-- Open an article in a private window: the collector's hourly
-  `ingest summary` shows `accepted` above 0, and `/admin/insights` shows the
-  view today. With Global Privacy Control on, or signed in as admin, the count
+- `/privacy` shows "Website statistics" with no placeholders.
+- Open the homepage and one other page in a private window: the collector's hourly
+  `ingest summary` shows `accepted` above 0, and `/admin/insights` shows both
+  views today. With Global Privacy Control on, or signed in as admin, the count
   does not change.
 - `curl https://clean.dev/internal/v1/report?range=7` and
   `curl https://clean.dev/beacon/v1/view` (GET) do not reach the report: 404
@@ -195,7 +212,7 @@ No step here deletes data or changes the schema.
   record the pause dates alongside the change.
 - **Stop the collector:** set `replicas: 0`. Reading is unaffected. Retention
   also stops, so anything older than 90 days must then be removed by running
-  the retention statement as `blog_insights_ingest`:
-  `DELETE FROM blog_insights.daily_views WHERE day < (now() AT TIME ZONE 'Europe/Berlin')::date - 89;`
+  the retention statement as `site_insights_ingest`:
+  `DELETE FROM site_insights.daily_views WHERE day < (now() AT TIME ZONE 'Europe/Berlin')::date - 89;`
 - Dropping the schema, the roles or the data in any other way is a separate,
   explicitly authorized destructive action, not part of rollback.

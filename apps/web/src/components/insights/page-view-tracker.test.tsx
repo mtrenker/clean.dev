@@ -1,35 +1,26 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { noteRoute, resetRouteMemoryForTests } from '@/lib/insights/route-memory';
-import { ArticleViewBeacon } from './article-view-beacon';
-import { RouteTracker } from './route-tracker';
+import { resetPageMemoryForTests } from '@/lib/insights/page-memory';
+import { PageViewTracker } from './page-view-tracker';
 
-const nav = vi.hoisted(() => ({ pathname: '/blog/basalt-vs-framework-qwen4' }));
+const nav = vi.hoisted(() => ({ pathname: '/' }));
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }));
 
-const ARTICLE = 'basalt-vs-framework-qwen4';
-const ARTICLE_PATH = `/blog/${ARTICLE}`;
+const ARTICLE = '/blog/basalt-vs-framework-qwen4';
+const CATALOG = ['/', '/work', '/contact', '/blog', ARTICLE];
 
 const setReferrer = (value: string) => Object.defineProperty(document, 'referrer', { value, configurable: true });
 const setNavigator = (props: Record<string, unknown>) => {
   for (const [key, value] of Object.entries(props)) Object.defineProperty(navigator, key, { value, configurable: true });
 };
 
-/** The root layout's tracker wraps the page, as in production. */
-const Article = () => (
-  <>
-    <RouteTracker />
-    <ArticleViewBeacon articleId={ARTICLE} />
-  </>
-);
-
-describe('ArticleViewBeacon', () => {
+describe('PageViewTracker', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    resetRouteMemoryForTests();
-    nav.pathname = ARTICLE_PATH;
+    resetPageMemoryForTests();
+    nav.pathname = '/';
     fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
     vi.stubGlobal('fetch', fetchMock);
     setReferrer('');
@@ -42,9 +33,20 @@ describe('ArticleViewBeacon', () => {
 
   const sentBodies = () => fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string));
 
-  it('sends exactly the article id and category, without credentials or referrer', () => {
-    setReferrer('https://www.google.com/');
-    render(<Article />);
+  /** Renders the layout's tracker, then follows client-side navigations like the App Router. */
+  const visit = (...pathnames: string[]) => {
+    nav.pathname = pathnames[0];
+    const view = render(<PageViewTracker pageIds={CATALOG} />);
+    for (const pathname of pathnames.slice(1)) {
+      nav.pathname = pathname;
+      view.rerender(<PageViewTracker pageIds={CATALOG} />);
+    }
+    return view;
+  };
+
+  it('sends exactly the page id and category, without credentials or referrer', () => {
+    setReferrer('https://www.google.com/search?q=private+words');
+    visit('/work');
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -56,67 +58,71 @@ describe('ArticleViewBeacon', () => {
       referrerPolicy: 'no-referrer',
       keepalive: true,
     });
-    expect(init.body).toBe(JSON.stringify({ a: ARTICLE, r: 'search' }));
+    expect(init.body).toBe(JSON.stringify({ p: '/work', r: 'search' }));
   });
 
-  it('counts home-to-article navigation as internal even when the document came from search', () => {
-    setReferrer('https://www.google.com/');
-    nav.pathname = '/';
-    const home = render(<RouteTracker />);
-
-    nav.pathname = ARTICLE_PATH;
-    home.rerender(<Article />);
-
-    expect(sentBodies()).toEqual([{ a: ARTICLE, r: 'internal' }]);
-  });
-
-  it('counts a return to the entry article after navigating away as internal', () => {
+  it('counts the entry page from the referrer and every later page as internal, including back', () => {
     setReferrer('https://www.linkedin.com/');
-    const view = render(<Article />);
-    nav.pathname = '/blog';
-    view.rerender(<RouteTracker />);
-    nav.pathname = ARTICLE_PATH;
-    view.rerender(<Article />);
+    visit('/', '/work', '/blog', ARTICLE, '/contact', ARTICLE, '/');
 
-    expect(sentBodies()).toEqual([{ a: ARTICLE, r: 'social' }, { a: ARTICLE, r: 'internal' }]);
+    expect(sentBodies()).toEqual([
+      { p: '/', r: 'social' },
+      { p: '/work', r: 'internal' },
+      { p: '/blog', r: 'internal' },
+      { p: ARTICLE, r: 'internal' },
+      { p: '/contact', r: 'internal' },
+      { p: ARTICLE, r: 'internal' },
+      { p: '/', r: 'internal' },
+    ]);
   });
 
-  it('does not send again when the same article re-renders', () => {
-    const view = render(<Article />);
-    view.rerender(<Article />);
+  it('does not count re-renders of the same page (query, hash, refresh, theme or language)', () => {
+    // usePathname has no query or hash, so those changes re-render with the same pathname.
+    visit('/contact', '/contact', '/contact');
+    expect(sentBodies()).toEqual([{ p: '/contact', r: 'direct' }]);
+  });
+
+  it('counts a second tracker mount on the same page once (React development double effects)', () => {
+    visit('/work');
+    render(<PageViewTracker pageIds={CATALOG} />);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('works whichever effect runs first', () => {
-    setReferrer('https://duckduckgo.com/');
-    noteRoute(ARTICLE_PATH); // tracker ran before the beacon
-    render(<ArticleViewBeacon articleId={ARTICLE} />);
-    expect(sentBodies()).toEqual([{ a: ARTICLE, r: 'search' }]);
+  it.each([
+    ['an admin page', '/admin/insights'],
+    ['a review link', '/reviews/abc123token'],
+    ['an unknown article', '/blog/not-published'],
+    ['a 404', '/nope'],
+    ['an auth page', '/api/auth/signin'],
+  ])('sends nothing for %s, and the next page still counts as internal', (_, pathname) => {
+    setReferrer('https://www.google.com/');
+    visit(pathname, '/work');
+    expect(sentBodies()).toEqual([{ p: '/work', r: 'internal' }]);
   });
 
   it.each([
     ['Do Not Track', { doNotTrack: '1' }],
     ['Global Privacy Control', { globalPrivacyControl: true }],
-  ])('sends nothing with %s', (_, signal) => {
+  ])('sends nothing with %s on any page', (_, signal) => {
     setNavigator(signal);
-    render(<Article />);
+    visit('/', '/work', ARTICLE);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('waits for a prerendered page to be shown', () => {
     Object.defineProperty(document, 'prerendering', { value: true, configurable: true });
-    render(<Article />);
+    visit('/blog');
     expect(fetchMock).not.toHaveBeenCalled();
 
     Object.defineProperty(document, 'prerendering', { value: false, configurable: true });
     document.dispatchEvent(new Event('prerenderingchange'));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sentBodies()).toEqual([{ p: '/blog', r: 'direct' }]);
     Reflect.deleteProperty(document, 'prerendering');
   });
 
   it('never throws when the collector is unreachable', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('network'));
-    expect(() => render(<Article />)).not.toThrow();
+    expect(() => visit('/')).not.toThrow();
     await Promise.resolve();
   });
 });

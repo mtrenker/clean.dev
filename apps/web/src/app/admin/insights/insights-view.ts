@@ -1,11 +1,10 @@
 /**
  * Maps the collector report onto render-ready dashboard values.
- * See apps/web/docs/blog-insights-design.md for the states.
+ * See apps/web/docs/site-insights-design.md for the states.
  */
+import type { CatalogPage } from '@/lib/insights/catalog';
 import type { ReferralCategory } from '@/lib/insights/referral';
 import { RANGE_DAYS, type CollectorReport, type RangeDays, type ReportResult } from '@/lib/insights/report-contract';
-
-export type PublishedArticle = { id: string; title: string };
 
 export type TrendDay = {
   day: string;
@@ -42,8 +41,7 @@ export type InsightsView =
         startLabel: string;
         endLabel: string;
       };
-      articles: ShareRow[];
-      showArticleShare: boolean;
+      pages: ShareRow[];
       referrals: ShareRow[];
       notices: Array<{ tone: 'info' | 'warning'; text: string }>;
       facts: Array<{ label: string; value: string }>;
@@ -112,21 +110,22 @@ const buildTrend = (report: CollectorReport) => {
   };
 };
 
-const buildArticles = (report: CollectorReport, published: PublishedArticle[], total: number): ShareRow[] => {
-  const counted = new Map(report.articles.map((a) => [a.id, a.views]));
-  const rows: ShareRow[] = published.map((article) => ({
-    key: article.id,
-    label: article.title,
-    views: counted.get(article.id) ?? 0,
-    percent: percentOf(counted.get(article.id) ?? 0, total),
-    href: `/blog/${article.id}`,
+/** Every catalog page, most viewed first and catalog order for ties; counted IDs that left the catalog last. */
+const buildPages = (report: CollectorReport, catalog: CatalogPage[], total: number): ShareRow[] => {
+  const counted = new Map(report.pages.map((p) => [p.id, p.views]));
+  const listed = new Set(catalog.map((page) => page.id));
+  const rows: ShareRow[] = catalog.map((page) => ({
+    key: page.id,
+    label: page.label,
+    views: counted.get(page.id) ?? 0,
+    percent: percentOf(counted.get(page.id) ?? 0, total),
+    // The ID is the page's own path.
+    href: page.id,
   }));
-  for (const [id, count] of Array.from(counted)) {
-    if (!published.some((a) => a.id === id)) {
-      rows.push({ key: id, label: id, views: count, percent: percentOf(count, total), note: 'Removed article' });
-    }
-  }
-  return rows.sort((a, b) => b.views - a.views || a.label.localeCompare(b.label));
+  const removed: ShareRow[] = Array.from(counted)
+    .filter(([id]) => !listed.has(id))
+    .map(([id, count]) => ({ key: id, label: id, views: count, percent: percentOf(count, total), note: 'Removed page' }));
+  return [...rows.sort((a, b) => b.views - a.views), ...removed.sort((a, b) => b.views - a.views)];
 };
 
 const buildNotices = (report: CollectorReport) => {
@@ -160,7 +159,7 @@ const latestLabel = (report: CollectorReport) => {
   return `${formatFullDay(latest)} (${ago} days ago)`;
 };
 
-export const toInsightsView = (result: ReportResult, published: PublishedArticle[], rangeDays: RangeDays): InsightsView => {
+export const toInsightsView = (result: ReportResult, catalog: CatalogPage[], rangeDays: RangeDays): InsightsView => {
   if (!result.ok) {
     return { status: 'unavailable', rangeDays, message: UNAVAILABLE_MESSAGES[result.reason] };
   }
@@ -176,8 +175,7 @@ export const toInsightsView = (result: ReportResult, published: PublishedArticle
     total,
     rangeLabel: `in the last ${rangeDays} days`,
     trend: buildTrend(report),
-    articles: buildArticles(report, published, total),
-    showArticleShare: published.length > 1,
+    pages: buildPages(report, catalog, total),
     referrals: REFERRAL_ORDER.map((category) => {
       const count = referralCounts.get(category) ?? 0;
       return { key: category, label: REFERRAL_LABELS[category], views: count, percent: percentOf(count, total) };

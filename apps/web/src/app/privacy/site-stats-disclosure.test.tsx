@@ -10,10 +10,10 @@ const { headersMock, cookiesMock } = vi.hoisted(() => ({ headersMock: vi.fn(), c
 vi.mock('next/headers', () => ({ headers: headersMock, cookies: cookiesMock }));
 
 const DRAFT_MARKER = /\[(activation|Aktivierung):/;
-const blogStats = (messages: Record<string, string>) =>
-  Object.entries(messages).filter(([key]) => key.startsWith('privacy.blogStats.'));
+const siteStats = (messages: Record<string, string>) =>
+  Object.entries(messages).filter(([key]) => key.startsWith('privacy.siteStats.'));
 
-describe('blog statistics disclosure', () => {
+describe('website statistics disclosure', () => {
   beforeEach(() => {
     headersMock.mockResolvedValue({ get: vi.fn(() => null) });
     cookiesMock.mockResolvedValue({ get: vi.fn(() => undefined) });
@@ -24,22 +24,23 @@ describe('blog statistics disclosure', () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('INSIGHTS_BEACON_ENABLED', 'false');
     render(await PrivacyPage());
-    expect(screen.queryByRole('heading', { name: 'Blog reading statistics' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Website statistics' })).toBeNull();
   });
 
   it('is shown, and numbered before rights, only when collection is enabled in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('INSIGHTS_BEACON_ENABLED', 'true');
     render(await PrivacyPage());
-    expect(screen.getByRole('heading', { name: 'Blog reading statistics' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Website statistics' })).toBeTruthy();
     expect(screen.getByText(/keeps your IP address in memory for about a minute/)).toBeTruthy();
     expect(screen.getByText(/usual technical details your browser always sends/)).toBeTruthy();
+    expect(screen.getByText(/a fixed list of our public pages/)).toBeTruthy();
     expect(screen.getByText('Daily totals are deleted after 90 days.')).toBeTruthy();
     expect(screen.getAllByText('06').length).toBeGreaterThan(0);
   });
 
   it('has the same fields in English and German', () => {
-    expect(blogStats(de).map(([key]) => key)).toEqual(blogStats(en).map(([key]) => key));
+    expect(siteStats(de).map(([key]) => key)).toEqual(siteStats(en).map(([key]) => key));
   });
 
   // Activation sets INSIGHTS_BEACON_ENABLED in k8s/deployment.yaml. That change
@@ -49,7 +50,7 @@ describe('blog statistics disclosure', () => {
     const flag = /name: INSIGHTS_BEACON_ENABLED\s+value: "?(\w+)"?/.exec(manifest)?.[1];
     expect(flag).toBeDefined();
     if (flag !== 'true') return;
-    const drafts = [...blogStats(en), ...blogStats(de)].filter(([, text]) => DRAFT_MARKER.test(text));
+    const drafts = [...siteStats(en), ...siteStats(de)].filter(([, text]) => DRAFT_MARKER.test(text));
     expect(drafts.map(([key]) => key)).toEqual([]);
   });
 });

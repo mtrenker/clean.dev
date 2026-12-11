@@ -18,7 +18,8 @@ export const reportSchema = z.object({
   collection_started_on: isoDay.nullable(),
   latest_view_day: isoDay.nullable(),
   daily: z.array(z.object({ day: isoDay, views: count })).max(90),
-  articles: z.array(z.object({ id: z.string().max(100), views: count })).max(200),
+  // Catalog page IDs (canonical paths): at most 50 static pages and 200 articles.
+  pages: z.array(z.object({ id: z.string().max(120), views: count })).max(250),
   referrals: z.array(z.object({
     category: z.enum(['direct', 'internal', 'search', 'social', 'other']),
     views: count,
