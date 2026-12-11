@@ -172,12 +172,15 @@ test('the site graph is one non-contradictory entity set', async ({ context, pag
   expect(await page.locator('script[type="application/ld+json"]').textContent()).toBe(englishJson);
 });
 
-test('admin routes redirect rather than render', async ({ request }) => {
-  for (const path of ['/admin', '/clients', '/invoices', '/time', '/settings']) {
+test('retired backoffice routes are unavailable, not sign-in redirects', async ({ request }) => {
+  for (const path of ['/admin', '/clients', '/invoices', '/invoices/00000000-0000-0000-0000-000000000001', '/time', '/settings', '/bill', '/api/admin/migrate']) {
     const response = await request.get(path, { maxRedirects: 0 });
-    expect([302, 303, 307, 308]).toContain(response.status());
-    expect(response.headers().location).toMatch(/^\/(?:api\/auth\/signin|$)/);
+    expect(response.status(), path).toBe(404);
+    expect(response.headers().location, path).toBeUndefined();
   }
+
+  const migration = await request.post('/api/admin/migrate', { maxRedirects: 0 });
+  expect(migration.status()).toBe(404);
 });
 
 test('published articles expose complete metadata and Article structured data', async ({ page }) => {

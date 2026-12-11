@@ -181,8 +181,6 @@ production" and "no longer met business needs" clauses were not confirmed separa
 Public-site mode, no secrets, no database. From `apps/web`, in a visible Herdr tab:
 
 ```bash
-# once per fresh worktree: the admin routes import @cleandev/db from its build output
-pnpm --filter @cleandev/db build
 pnpm dev:raw --webpack --hostname 127.0.0.1 --port 3125   # check the port is free first
 ```
 

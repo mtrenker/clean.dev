@@ -10,7 +10,6 @@ import './globals.css';
 import { headers, cookies } from 'next/headers';
 import { createIntl } from 'react-intl';
 import { auth, signIn, signOut } from 'auth';
-import { UserMenu } from '@/components/user-menu';
 import { IntlProviderWrapper } from '@/components/intl-provider';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { RouteScrollReset } from '@/components/route-scroll-reset';
@@ -19,7 +18,6 @@ import { AppFooter, AppNavigation, Link } from '@/components/ui';
 import { getLocale, loadMessages } from '@/lib/locale';
 import { getSocialProfiles } from '@/lib/social-profiles';
 import { getSiteStructuredData, serializeStructuredData } from '@/lib/structured-data';
-import { isAdminSession } from '@/lib/authz';
 
 const fontSans = Source_Sans_3({
   subsets: ['latin'],
@@ -127,7 +125,6 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
               <>
                 <ThemeToggle />
                 <LanguageSwitcher currentLocale={locale} />
-                {session && isAdminSession(session) && <UserMenu session={session} />}
               </>
             )}
           />

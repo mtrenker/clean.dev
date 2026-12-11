@@ -66,9 +66,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build public-site workspace dependencies
-        run: pnpm --filter @cleandev/db build
-
       - name: Check public-site types
         run: pnpm --filter @cleandev/web exec tsc --noEmit
 
@@ -77,6 +74,7 @@ jobs:
         run: >-
           pnpm exec vitest run --config vitest.config.ts
           src/test/a11y-design-tokens.test.ts
+          src/app/api/health/route.test.ts
           src/app/blog/page.test.ts
           src/app/contact/actions.test.ts
           src/app/contact/page.integration.test.tsx
@@ -165,8 +163,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           IMAGE_TAG=$(echo "${{ steps.meta.outputs.tags }}" | head -n1)
-          # No DATABASE_URL: /api/health deliberately skips the database check
-          # when it is unset, which is what an isolated container can satisfy.
+          # The public site runs without a database or backoffice packages.
           CONTAINER_ID=$(docker run -d \
             -p 3000:3000 \
             -e NODE_ENV=production \
@@ -181,6 +178,19 @@ jobs:
           for attempt in $(seq 1 30); do
             if curl --fail --silent --show-error http://127.0.0.1:3000/api/health; then
               echo; echo "healthy after ${attempt} attempt(s)"
+              curl --fail --silent --show-error http://127.0.0.1:3000/api/ready
+              for route in clients invoices invoices/retired time settings admin bill api/admin/migrate; do
+                status=$(curl --silent --show-error -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000/$route")
+                test "$status" = 404 || { echo "$route returned $status, expected 404" >&2; exit 1; }
+              done
+              test "$(curl --silent --show-error -X POST -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/admin/migrate)" = 404
+              docker exec "$CONTAINER_ID" sh -ec '
+                test ! -e /app/packages/db
+                test ! -e /app/packages/pm
+                test ! -e /app/node_modules/@cleandev/db
+                test ! -e /app/node_modules/@cleandev/pm
+                test ! -e /app/node_modules/pg
+              '
               exit 0
             fi
             sleep 1

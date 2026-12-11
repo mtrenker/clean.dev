@@ -118,18 +118,6 @@ spec:
               value: https://clean.dev
             - name: NEXTAUTH_URL
               value: https://clean.dev
-            - name: DB_USER
-              valueFrom:
-                secretKeyRef:
-                  name: clean-dev-pg-app
-                  key: username
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: clean-dev-pg-app
-                  key: password
-            - name: DATABASE_URL
-              value: postgresql://$(DB_USER):$(DB_PASSWORD)@clean-dev-pg-rw:5432/cleandev
             - name: AUTH_SECRET
               valueFrom:
                 secretKeyRef:
