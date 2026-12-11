@@ -23,9 +23,9 @@ namespace: clean-dev
 # Set by CI on the first main build; the Deployment runs no pods until activation.
 images:
 - name: ghcr.io/mtrenker/clean-dev
-  newTag: sha-187ebfb
+  newTag: sha-2566efe
 - name: ghcr.io/mtrenker/clean-dev-insights-collector
-  newTag: sha-187ebfb
+  newTag: sha-2566efe
 
 # Common labels applied to all resources. app: clean-dev is on the website and
 # the insights collector alike, so label-based tooling (kubectl -l app=clean-dev,
