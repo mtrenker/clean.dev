@@ -1,9 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# Retain PostgreSQL resources until the data is backed up and moved to the homelab.
-# The website no longer receives database credentials. Removing these resources
-# now could let Argo CD prune the cluster before the data is preserved.
+# Existing PostgreSQL resources and data are managed separately from the website.
+# Keep them here: removing them would let Argo CD prune the cluster.
+# The website receives no database credentials.
 resources:
 - deployment.yaml
 - service.yaml
