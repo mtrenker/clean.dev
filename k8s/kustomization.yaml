@@ -19,7 +19,7 @@ namespace: clean-dev
 # Image configuration - this is what CI updates
 images:
 - name: ghcr.io/mtrenker/clean-dev
-  newTag: sha-4da2b0b
+  newTag: sha-35ef72c
 
 # Common labels applied to all resources
 commonLabels:
