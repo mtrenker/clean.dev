@@ -1,10 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# The PostgreSQL cluster stays: the site insights collector stores its daily
-# totals there (apps/insights-collector). Keep these resources and their data;
-# removing them would let Argo CD prune the cluster. The website itself
-# receives no database credentials.
+# Existing PostgreSQL resources and data are managed separately from the website.
+# Keep them here: removing them would let Argo CD prune the cluster.
+# The website receives no database credentials.
 resources:
 - deployment.yaml
 - service.yaml
@@ -14,23 +13,15 @@ resources:
 - nextauth-secrets-sealed.yaml
 - smtp-secrets-sealed.yaml
 - review-link-secrets-sealed.yaml
-- insights-collector.yaml
-- insights-collector-sealed.yaml
 
 namespace: clean-dev
 
 # Image configuration - this is what CI updates
-# Set by CI on each main build. The collector runs but counts nothing until
-# activation (apps/insights-collector/README.md).
 images:
 - name: ghcr.io/mtrenker/clean-dev
   newTag: sha-4da2b0b
-- name: ghcr.io/mtrenker/clean-dev-insights-collector
-  newTag: sha-4da2b0b
 
-# Common labels applied to all resources. app: clean-dev is on the website and
-# the insights collector alike, so label-based tooling (kubectl -l app=clean-dev,
-# log or metric queries) spans both; use component to tell them apart.
+# Common labels applied to all resources
 commonLabels:
   app: clean-dev
   managed-by: argocd

@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { headers, cookies } from 'next/headers';
 import { createIntl } from 'react-intl';
 import { Card, Eyebrow, LegalCard, SiteContainer, SiteSection, SiteShell } from '@/components/site/public-design';
-import { isCollectionEnabled } from '@/lib/insights/config';
 import { getLocale, loadMessages } from '@/lib/locale';
 import { buildRouteMetadata } from '@/lib/site-metadata';
 
@@ -31,14 +30,15 @@ const PrivacyPage = async () => {
   const noCookies = isGerman ? 'keine Tracking-Cookies' : 'no tracking cookies';
   const externalBooking = isGerman ? 'externe Terminbuchung' : 'external appointment booking';
 
-  // Website statistics are described only while collection is actually enabled.
-  const sectionIds = [
-    'controller', 'contactForm', 'booking', 'reviewFlow', 'hosting',
-    ...(isCollectionEnabled() ? ['siteStats'] : []),
-    'rights', 'authority',
+  const sections = [
+    intl.formatMessage({ id: 'privacy.controller.heading' }),
+    intl.formatMessage({ id: 'privacy.contactForm.heading' }),
+    intl.formatMessage({ id: 'privacy.booking.heading' }),
+    intl.formatMessage({ id: 'privacy.reviewFlow.heading' }),
+    intl.formatMessage({ id: 'privacy.hosting.heading' }),
+    intl.formatMessage({ id: 'privacy.rights.heading' }),
+    intl.formatMessage({ id: 'privacy.authority.heading' }),
   ];
-  const sections = sectionIds.map((id) => intl.formatMessage({ id: `privacy.${id}.heading` }));
-  const meta = (id: string) => String(sectionIds.indexOf(id) + 1).padStart(2, '0');
 
   return (
     <SiteShell>
@@ -98,7 +98,7 @@ const PrivacyPage = async () => {
           </aside>
 
           <div className="space-y-4">
-            <LegalCard meta={meta('controller')} title={intl.formatMessage({ id: 'privacy.controller.heading' })}>
+            <LegalCard meta="01" title={intl.formatMessage({ id: 'privacy.controller.heading' })}>
               <div className="space-y-1">
                 <p className="font-semibold text-[var(--site-ink)]">Martin Trenker</p>
                 <address className="not-italic">
@@ -113,7 +113,7 @@ const PrivacyPage = async () => {
               </div>
             </LegalCard>
 
-            <LegalCard meta={meta('contactForm')} title={intl.formatMessage({ id: 'privacy.contactForm.heading' })}>
+            <LegalCard meta="02" title={intl.formatMessage({ id: 'privacy.contactForm.heading' })}>
               <div className="space-y-3">
                 <p>
                   {intl.formatMessage({ id: 'privacy.contactForm.p1.beforeLink' })}{' '}
@@ -127,7 +127,7 @@ const PrivacyPage = async () => {
               </div>
             </LegalCard>
 
-            <LegalCard meta={meta('booking')} title={intl.formatMessage({ id: 'privacy.booking.heading' })}>
+            <LegalCard meta="03" title={intl.formatMessage({ id: 'privacy.booking.heading' })}>
               <div className="space-y-3">
                 <p>{intl.formatMessage({ id: 'privacy.booking.p1' })}</p>
                 <p>{intl.formatMessage({ id: 'privacy.booking.p2' })}</p>
@@ -141,7 +141,7 @@ const PrivacyPage = async () => {
               </div>
             </LegalCard>
 
-            <LegalCard meta={meta('reviewFlow')} title={intl.formatMessage({ id: 'privacy.reviewFlow.heading' })}>
+            <LegalCard meta="04" title={intl.formatMessage({ id: 'privacy.reviewFlow.heading' })}>
               <div className="space-y-3">
                 <p>{intl.formatMessage({ id: 'privacy.reviewFlow.p1' })}</p>
                 <p>{intl.formatMessage({ id: 'privacy.reviewFlow.p2' })}</p>
@@ -153,7 +153,7 @@ const PrivacyPage = async () => {
               </div>
             </LegalCard>
 
-            <LegalCard meta={meta('hosting')} title={intl.formatMessage({ id: 'privacy.hosting.heading' })}>
+            <LegalCard meta="05" title={intl.formatMessage({ id: 'privacy.hosting.heading' })}>
               <div className="space-y-3">
                 <p>{intl.formatMessage({ id: 'privacy.hosting.p1' }, { provider: intl.formatMessage({ id: 'privacy.hosting.providerPlaceholder' }) })}</p>
                 <p>{intl.formatMessage({ id: 'privacy.hosting.p2' })}</p>
@@ -162,25 +162,7 @@ const PrivacyPage = async () => {
               </div>
             </LegalCard>
 
-            {sectionIds.includes('siteStats') ? (
-              <LegalCard meta={meta('siteStats')} title={intl.formatMessage({ id: 'privacy.siteStats.heading' })}>
-                <div className="space-y-3">
-                  <p>{intl.formatMessage({ id: 'privacy.siteStats.p1' })}</p>
-                  <p>{intl.formatMessage({ id: 'privacy.siteStats.p2' })}</p>
-                  <p>{intl.formatMessage({ id: 'privacy.siteStats.p3' })}</p>
-                  <p>{intl.formatMessage({ id: 'privacy.siteStats.p4' })}</p>
-                  {(['purpose', 'recipient', 'securityLogs', 'retention', 'backups', 'legalBasis'] as const).map((fact) => (
-                    <p key={fact}>
-                      <strong>{intl.formatMessage({ id: `privacy.siteStats.${fact}` })}</strong>{' '}
-                      {intl.formatMessage({ id: `privacy.siteStats.${fact}Value` })}
-                    </p>
-                  ))}
-                  <p>{intl.formatMessage({ id: 'privacy.siteStats.objection' })} <a href="mailto:info@clean.dev">info@clean.dev</a>.</p>
-                </div>
-              </LegalCard>
-            ) : null}
-
-            <LegalCard meta={meta('rights')} title={intl.formatMessage({ id: 'privacy.rights.heading' })}>
+            <LegalCard meta="06" title={intl.formatMessage({ id: 'privacy.rights.heading' })}>
               <div className="space-y-3">
                 <p>{intl.formatMessage({ id: 'privacy.rights.intro' })}</p>
                 <ul className="ml-4 list-disc space-y-1">
@@ -195,7 +177,7 @@ const PrivacyPage = async () => {
               </div>
             </LegalCard>
 
-            <LegalCard meta={meta('authority')} title={intl.formatMessage({ id: 'privacy.authority.heading' })}>
+            <LegalCard meta="07" title={intl.formatMessage({ id: 'privacy.authority.heading' })}>
               <div className="space-y-3">
                 <p>{intl.formatMessage({ id: 'privacy.authority.p1' })}</p>
                 <address className="not-italic">
