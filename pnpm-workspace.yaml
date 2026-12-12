@@ -19,7 +19,7 @@ overrides:
   brace-expansion@>=5.0.0 <5.0.9: 5.0.9
   # Babel and Autoprefixer still permit vulnerable Browserslist releases.
   browserslist@<4.28.7: 4.28.7
-  # tsx still permits esbuild releases below the patched version.
+  # Storybook still permits esbuild releases below the patched version.
   esbuild@<0.28.1: 0.28.1
   # Ajv 8 consumers still permit vulnerable fast-uri releases.
   fast-uri@<3.1.4: 3.1.4
@@ -41,8 +41,6 @@ overrides:
   next>sharp: 0.35.0
   # Tailwind CSS still permits vulnerable postcss-selector-parser releases.
   postcss-selector-parser@<6.1.3: 6.1.3
-  # Drizzle's gel dependency still permits vulnerable shell-quote releases.
-  shell-quote@<1.9.0: 1.9.0
   # jsdom and Storybook still permit vulnerable ws 8 releases.
   ws@<8.21.0: 8.21.0
   # lint-staged still permits vulnerable yaml 2 releases.

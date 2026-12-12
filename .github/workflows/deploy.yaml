@@ -170,7 +170,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           IMAGE_TAG=$(echo "${{ steps.meta.outputs.tags }}" | head -n1)
-          # The public site runs without a database or backoffice packages.
+          # The public site runs without a database.
           CONTAINER_ID=$(docker run -d \
             -p 3000:3000 \
             -e NODE_ENV=production \
@@ -201,13 +201,7 @@ jobs:
             test "$status" = 404 || { echo "$route returned $status, expected 404" >&2; exit 1; }
           done
           test "$(curl --silent --show-error -X POST -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/admin/migrate)" = 404
-          docker exec "$CONTAINER_ID" sh -ec '
-            test ! -e /app/packages/db
-            test ! -e /app/packages/pm
-            test ! -e /app/node_modules/@cleandev/db
-            test ! -e /app/node_modules/@cleandev/pm
-            test ! -e /app/node_modules/pg
-          '
+          docker exec "$CONTAINER_ID" sh -c 'test ! -e /app/node_modules/pg'
           # The published article and its share card must render from the built image.
           ARTICLE=http://127.0.0.1:3000/blog/basalt-vs-framework-qwen4
           curl --fail --silent --show-error --output /dev/null "$ARTICLE"

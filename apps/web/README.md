@@ -38,18 +38,11 @@ business settings, and database administration are no longer part of the website
 Their old URLs return 404, including `/api/admin/migrate`. Reviews and contact
 forms still use SMTP; neither needs PostgreSQL.
 
-The web app and production image no longer include the backoffice packages or
-receive database credentials. `packages/pm` and `packages/db`, including migration
-history, remain for the later homelab move. The removed UI is recoverable from Git.
-Database CLI commands now use `packages/db/.env.pass` separately; existing vault
-items are unchanged. A new web-only secrets item does not provision `DATABASE_URL`.
-
-The PostgreSQL resources in `k8s/kustomization.yaml` are deliberately retained:
-removing them could trigger Argo CD pruning before the data is backed up. This
-change does not export, migrate, or delete data, revoke database credentials, or
-remove the database service. Before retiring that service, back up and restore-test
-the data in the homelab, then separately authorize resource and credential removal.
-Deploying the web change is required to remove the currently live routes.
+The project has no database. The former backoffice packages (`packages/db`,
+`packages/pm`), their migrations, and the PostgreSQL cluster manifests and sealed
+credentials were removed in #150. Git keeps their history, but restoring the
+manifests would create an empty database: the old data is not recoverable from
+this repository.
 
 ## Print and PDF checks
 
