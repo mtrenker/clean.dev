@@ -12,9 +12,7 @@
     "build:storybook": "turbo run build-storybook --filter=@cleandev/web",
     "lint": "turbo run lint",
     "test": "turbo run test",
-    "pass:provision": "node scripts/provision-pass.mjs",
-    "db:generate": "pnpm --filter @cleandev/db db:generate",
-    "db:migrate": "pnpm --filter @cleandev/db db:migrate"
+    "pass:provision": "node scripts/provision-pass.mjs"
   },
   "repository": {
     "type": "git",

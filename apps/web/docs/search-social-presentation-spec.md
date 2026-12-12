@@ -24,8 +24,8 @@ details), `/time`, `/settings`, `/bill`, and `/api/admin/migrate` now return 404
 instead of redirecting to sign-in. There is no admin proxy or database dependency
 in the web app, and local development no longer needs a `@cleandev/db` build.
 Historical route observations below describe the pre-removal site. Existing robots
-exclusions remain for the retired URLs. See [the web README](../README.md#retired-backoffice)
-for the data-preservation boundary.
+exclusions remain for the retired URLs. See [the web README](../README.md#retired-backoffice);
+the database and its packages have since been removed as well.
 
 ## 1. Precedence, authority, and scope
 
