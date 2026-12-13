@@ -1,0 +1,273 @@
+/* The local fixture uses system type and neutral links, not production copy. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #f6f4ff;
+  background: #080f1c;
+  font:
+    1.125rem/1.6 system-ui,
+    sans-serif;
+}
+button {
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+a {
+  color: #78eaff;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 4px;
+}
+#sky {
+  --ground: min(24vw, 36vh);
+  --position: 63% top;
+  --size: cover;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 6vh 7vw max(130px, 24vh) 11.5vw;
+  background: #080721;
+  text-shadow: 0 2px 6px #14073b;
+}
+.art,
+.scene,
+.scene::after,
+#sky::before,
+#sky::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.art {
+  z-index: -2;
+}
+.scene {
+  background:
+    var(--poster) var(--position) / var(--size) no-repeat,
+    #180f41;
+  mask-image: linear-gradient(black 95%, transparent);
+  mix-blend-mode: plus-lighter;
+  opacity: 0;
+}
+.scene[data-active='true'] {
+  opacity: 1;
+}
+.scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.scene::after {
+  content: '';
+  background:
+    linear-gradient(#0b0b3022, transparent 45%, #54249922 70%, #de66da40 85%, #383573),
+    linear-gradient(90deg, #0d062879, #11053274 37%, transparent 65%);
+}
+#sky::before {
+  content: '';
+  height: clamp(100px, 15vh, 185px);
+  background: linear-gradient(#0b032ad9, #0b032a59 55%, transparent);
+}
+#sky::after {
+  content: '';
+  top: auto;
+  z-index: -1;
+  height: var(--ground);
+  image-rendering: pixelated;
+  background:
+    url(generated/train.png) center bottom,
+    url(generated/city.png) center bottom;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.copy {
+  position: relative;
+}
+h1 {
+  font: bold clamp(3rem, 8vw, 9rem) / 1 monospace;
+  letter-spacing: -0.07em;
+  margin: 0;
+  text-shadow:
+    0 0.04em #9986ff,
+    0 0.07em #5024b0,
+    0 0 0.23em #9167ff66;
+}
+h1 span {
+  color: #ff81ce;
+}
+nav {
+  display: grid;
+  margin: 4vh 0 0 1.25rem;
+}
+nav a {
+  color: #edebff;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  position: relative;
+  font: bold clamp(1.05rem, 2vw, 2rem) / 1.2 monospace;
+  text-decoration: none;
+}
+.chosen {
+  color: #7bffff;
+  text-shadow: 0 0 14px #2ce3ff77;
+}
+.chosen::before {
+  content: '';
+  position: absolute;
+  left: -1.25rem;
+  border: 7px solid transparent;
+  border-left: 10px solid;
+}
+output {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.preview {
+  position: absolute;
+  inset: 30% 2% auto 60%;
+  display: none;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.preview button {
+  pointer-events: auto;
+  font: 44px/1 monospace;
+  width: 48px;
+  height: 48px;
+  text-shadow:
+    0 2px 6px #090028,
+    0 0 15px #35106a;
+}
+article {
+  min-height: 115vh;
+  max-width: 62ch;
+  margin: auto;
+  padding: 3rem 6vw;
+}
+article section {
+  margin-bottom: 4rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene {
+    transition: opacity 0.32s ease-in-out;
+  }
+}
+@media (any-pointer: coarse) {
+  .preview {
+    display: flex;
+  }
+}
+@media (min-aspect-ratio: 19/10) and (min-width: 1051px) {
+  #sky {
+    --size: 100% 100%;
+  }
+}
+@media (max-width: 1050px) {
+  #sky {
+    --position: 66% top;
+  }
+}
+@media (max-width: 680px), (max-aspect-ratio: 107/100) {
+  #sky {
+    --ground: clamp(105px, 26vw, 198px);
+    --position: 95% top;
+    --size: min(113svh, 246vw) auto;
+    align-items: flex-end;
+    padding: 34svh 7vw max(124px, 24vw);
+  }
+  .scene {
+    mask: none;
+  }
+  .scene::after {
+    background: linear-gradient(
+      #1109369c,
+      transparent 19%,
+      #1306330c 26%,
+      #160a42d9 48%,
+      #1d0d44fa 77%,
+      #8f3888
+    );
+  }
+  #sky::after {
+    background-size: auto 100%;
+    background-position: 88% bottom;
+  }
+  .preview {
+    display: flex;
+    inset: 23% 2% auto;
+  }
+  nav {
+    margin-top: 1rem;
+  }
+}
+#sky .motion {
+  width: 44px;
+  height: 44px;
+  position: absolute;
+  right: 6%;
+  bottom: calc(var(--ground) * 0.49);
+  color: #e4e6ff;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 1px 5px #1f084e);
+}
+#sky .touch-bell {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(18deg);
+  pointer-events: none;
+  border-radius: 50%;
+  background: transparent;
+}
+#sky .touch-bell:focus-visible {
+  outline: 2px dashed #bdfeff;
+  outline-offset: 8px;
+}
+#sky .motion:hover {
+  color: #7bffff;
+}
+#sky .motion::before {
+  content: '';
+  width: 14px;
+  height: 16px;
+  border-inline: 5px solid currentColor;
+}
+#sky .motion[data-playing='false']::before {
+  width: 17px;
+  background: currentColor;
+  border: none;
+  clip-path: polygon(
+    0 0,
+    28% 0,
+    28% 13%,
+    50% 13%,
+    50% 25%,
+    72% 25%,
+    72% 37%,
+    94% 37%,
+    94% 63%,
+    72% 63%,
+    72% 75%,
+    50% 75%,
+    50% 87%,
+    28% 87%,
+    28% 100%,
+    0 100%
+  );
+}
