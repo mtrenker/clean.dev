@@ -70,6 +70,23 @@ No shader, article or new route is needed. A new animated motif needs its own pa
 mapping and motion; don't feed unknown layers to the planets shader. The fixture keeps its
 original three scenes in the DOM, including the bell's keyboard target.
 
+## Website assets
+
+The standalone fixture still runs without the app. The homepage reuses `renderer.js`
+and `water.js` with its own playback lifecycle and asset URLs. After changing the art,
+regenerate as above and refresh the website's static files from the repository root:
+
+```sh
+cp docs/skyline/*.glsl apps/web/public/skyline/
+cp docs/skyline/generated/*.{json,webp} apps/web/public/skyline/
+cp docs/skyline/generated/{book,city,jelly,marker,quay,train,twin,up}.png apps/web/public/skyline/
+```
+
+These commands use Bash brace expansion. The website ships the posters, textures, manifests,
+shaders and only the pixel sprites in use. No generator runs at build or request time.
+The `skies` list in [Skyline](../../apps/web/src/components/home/skyline.tsx) selects posters
+independently of the links. A new still needs its WebP file and `animated: false`, not a post.
+
 ## Checks
 
 Recheck after changes. Compare the pictures at the same viewport and a similar phase.

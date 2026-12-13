@@ -1,0 +1,15 @@
+.site-footer { border-top: 1px solid var(--site-rule); background: var(--site-bg); }
+.site-footer > div:first-child { width: min(89%,1160px); margin-inline: auto; padding: 28px 0 0; }
+.site-footer .text-label { flex-shrink: 0; max-width: min(100%, 34ch); }
+.site-footer :is(.text-label,a,button) { color: var(--site-ink-sec); font: 500 13px/1.6 var(--font-mono-google),monospace; text-transform: none; letter-spacing: 0; }
+.site-footer :is(a,button):hover { color: var(--site-rust); }
+.site-footer a[href='/'] { color: var(--site-rust); padding-left: 24px; background: url('/skyline/up.png') left center / 20px auto no-repeat; image-rendering: pixelated; }
+.site-footer::after {
+  display: block;
+  content: '';
+  height: max(130px,14.445vw);
+  image-rendering: pixelated;
+  background: url('/skyline/quay.png') 75% bottom / auto 100% no-repeat, linear-gradient(transparent 8%,#21134896 80%,#372565 97%,#100e2b 97%);
+}
+.site-footer a:focus-visible, .site-footer button:focus-visible { outline: 2px solid var(--site-pink); outline-offset: 3px; }
+.site-footer a, .site-footer button { display: inline-flex; align-items: center; min-height: 32px; }

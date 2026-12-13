@@ -4,6 +4,10 @@ import type { Locale } from './locale';
 
 const expected = {
   home: {
+    en: ['Martin Trenker · clean.dev', 'Experiments and essays on building software, from team workflows to local AI. Selected engineering work by Martin Trenker.', 'Martin Trenker · clean.dev'],
+    de: ['Martin Trenker · clean.dev', 'Experimente und Artikel über Softwareentwicklung, von Arbeitsabläufen im Team bis zu lokaler KI. Ausgewählte Projekte von Martin Trenker.', 'Martin Trenker · clean.dev'],
+  },
+  consulting: {
     en: ['Martin Trenker · Technical Lead and Solutions Architect · Munich and remote DACH', 'Technical Lead and Solutions Architect in Munich and remote DACH. I modernise architecture, improve delivery reliability, and keep AI workflows team-owned.', 'Martin Trenker · Technical Lead and Solutions Architect'],
     de: ['Martin Trenker · Technical Lead und Solutions Architect · München und remote im DACH-Raum', 'Technical Lead und Solutions Architect in München und remote im DACH-Raum. Ich modernisiere Architektur, verbessere Delivery und halte KI-Workflows überprüfbar.', 'Martin Trenker · Technical Lead und Solutions Architect'],
   },
@@ -90,9 +94,9 @@ describe('site metadata', () => {
     }
   });
 
-  it('keeps the seven canonical paths explicit and unique', () => {
+  it('keeps the eight canonical paths explicit and unique', () => {
     expect(Object.values(ROUTES).map((route) => route.path)).toEqual([
-      '/', '/work', '/work/ai-assisted-engineering', '/contact', '/blog', '/imprint', '/privacy',
+      '/', '/consulting', '/work', '/work/ai-assisted-engineering', '/contact', '/blog', '/imprint', '/privacy',
     ]);
   });
 

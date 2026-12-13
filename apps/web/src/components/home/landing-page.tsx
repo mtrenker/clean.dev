@@ -56,7 +56,7 @@ const ProfileCard = ({ intl, locale }: Pick<LandingPageProps, 'intl' | 'locale'>
         <Image src="/me.png" alt={msg(intl, 'work.img.alt')} width={92} height={92} className="h-20 w-20 rounded-[4px] border border-[var(--site-rule)] object-cover grayscale-[10%] md:h-[92px] md:w-[92px]" priority />
         <div>
           <p className="text-lg font-semibold tracking-[-0.01em] text-[var(--site-ink)]">Martin Trenker</p>
-          <p className="mt-1 font-mono text-[0.7rem] leading-6 tracking-[0.04em] text-[var(--site-ink-mute)]">
+          <p className="mt-1 font-mono text-xs leading-6 tracking-[0.04em] text-[var(--site-ink-mute)]">
             {msg(intl, 'home.profileCard.meta1')}<br />
             {availability.location} / {availability.languages}<br />
             <span className="text-[var(--site-ink-sec)]">{msg(intl, 'home.profileCard.meta3')}</span>
@@ -372,7 +372,7 @@ const EngagementLog = ({ intl, locale, projects }: Pick<LandingPageProps, 'intl'
           meta={msg(intl, 'home.engagements.meta')}
         />
         <div className="overflow-hidden rounded-[6px] border border-[var(--site-rule)] bg-[var(--site-panel)]">
-          <div className="hidden grid-cols-[8rem_13rem_1fr_12rem] bg-[var(--site-panel-deep)] px-5 py-3 font-mono text-[0.65rem] uppercase tracking-[0.14em] text-[var(--site-ink-mute)] md:grid">
+          <div className="hidden grid-cols-[8rem_13rem_1fr_12rem] bg-[var(--site-panel-deep)] px-5 py-3 font-mono text-xs uppercase tracking-[0.14em] text-[var(--site-ink-mute)] md:grid">
             <span>{msg(intl, 'home.engagements.year')}</span>
             <span>{msg(intl, 'home.engagements.org')}</span>
             <span>{msg(intl, 'home.engagements.context')}</span>

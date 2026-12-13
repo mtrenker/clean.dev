@@ -1,6 +1,6 @@
-const getImage = async (item) => {
+const getImage = async (item, path) => {
   const img = new Image();
-  img.src = 'generated/' + item.file;
+  img.src = path + item.file;
   await img.decode();
   return { ...item, img };
 };
@@ -24,7 +24,8 @@ const codes = [
   'fire',
   'bridge',
 ];
-export async function renderer(scene, water, onLoss) {
+export async function renderer(scene, water, onLoss, options = {}) {
+  const { assets = 'generated/', shaders = '', signal } = options;
   const name = scene.dataset.sky;
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl', {
@@ -34,13 +35,18 @@ export async function renderer(scene, water, onLoss) {
     preserveDrawingBuffer: true,
   });
   if (!gl) return;
+  signal?.addEventListener('abort', () => {
+    canvas.remove();
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }, { once: true });
   const [vert, frag, dustv, dustf, data] = await Promise.all([
     ...['scene.vert', 'scene.frag', 'particles.vert', 'particles.frag'].map((name) =>
-      fetch(name + '.glsl').then((r) => r.text()),
+      fetch(shaders + name + '.glsl', { signal }).then((r) => r.text()),
     ),
-    fetch('generated/' + name + '.json').then((r) => r.json()),
+    fetch(assets + name + '.json', { signal }).then((r) => r.json()),
   ]);
-  const layers = await Promise.all(data.map(getImage));
+  const layers = await Promise.all(data.map((item) => getImage(item, assets)));
+  if (signal?.aborted) return;
   const program = (v, f) => {
     const p = gl.createProgram();
     for (const [type, src] of [
@@ -112,8 +118,10 @@ export async function renderer(scene, water, onLoss) {
   const resize = () => {
     dirty = true;
   };
-  new ResizeObserver(resize).observe(scene);
-  window.addEventListener('resize', resize);
+  const observer = new ResizeObserver(resize);
+  observer.observe(scene);
+  signal?.addEventListener('abort', () => observer.disconnect(), { once: true });
+  window.addEventListener('resize', resize, { signal });
   const update = () => {
     const w = scene.clientWidth,
       h = scene.clientHeight;
@@ -133,7 +141,7 @@ export async function renderer(scene, water, onLoss) {
     water?.layout(view);
     dirty = false;
   };
-  canvas.addEventListener('webglcontextlost', onLoss);
+  canvas.addEventListener('webglcontextlost', onLoss, { signal });
   return (time) => {
     if (time === last && !dirty) return;
     if (dirty) update();

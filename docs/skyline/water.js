@@ -1,7 +1,9 @@
-export function water(sky, scene, button, enabled) {
+export function water(sky, scene, button, enabled, options = {}) {
+  const { signal, label = 'Make the jellyfish glow' } = options;
   const touchBell = document.createElement('button');
   touchBell.className = 'touch-bell';
-  touchBell.setAttribute('aria-label', 'Make the jellyfish glow');
+  touchBell.setAttribute('aria-label', label);
+  signal?.addEventListener('abort', () => touchBell.remove(), { once: true });
   sky.insertBefore(touchBell, button);
   const hand = new Float32Array(2);
   const pulse = new Float32Array([0, 0, 10]);
@@ -63,7 +65,7 @@ export function water(sky, scene, button, enabled) {
     if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 12) down = null;
   }
   touchBell.addEventListener('click', () => shine([1935, 320]));
-  sky.addEventListener('pointermove', move, { passive: true });
+  sky.addEventListener('pointermove', move, { passive: true, signal });
   sky.addEventListener(
     'pointerdown',
     (e) => {
@@ -73,7 +75,7 @@ export function water(sky, scene, button, enabled) {
       down = [e.clientX, e.clientY];
       if (e.pointerType !== 'touch' && inBell(pos)) shine(pos);
     },
-    { passive: true },
+    { passive: true, signal },
   );
   sky.addEventListener(
     'pointerup',
@@ -94,11 +96,11 @@ export function water(sky, scene, button, enabled) {
       }
       down = null;
     },
-    { passive: true },
+    { passive: true, signal },
   );
-  for (const key of ['pointerleave', 'pointercancel']) sky.addEventListener(key, away);
-  window.addEventListener('blur', away);
-  window.addEventListener('scroll', away, { passive: true });
+  for (const key of ['pointerleave', 'pointercancel']) sky.addEventListener(key, away, { signal });
+  window.addEventListener('blur', away, { signal });
+  window.addEventListener('scroll', away, { passive: true, signal });
   function refresh() {
     const active = enabled();
     touchBell.hidden = !active;

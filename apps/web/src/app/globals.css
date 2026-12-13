@@ -10,38 +10,40 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --site-bg: #14130f;
-    --site-panel: #1c1a16;
-    --site-panel-alt: #221f1a;
-    --site-panel-deep: #0e0d0a;
-    --site-rule: #2c2924;
-    --site-rule-soft: #1f1c17;
-    --site-ink: #ede7d4;
-    --site-ink-sec: #c4bda9;
-    --site-ink-mute: #8a8474;
-    --site-ink-faint: #5a564b;
-    --site-rust: #d96e3f;
-    --site-rust-soft: #8b3f24;
-    --site-green: #7eaf6a;
-    --site-amber: #d0a04a;
+    --site-bg: #080f1c;
+    --site-panel: #11192d;
+    --site-panel-alt: #182138;
+    --site-panel-deep: #080721;
+    --site-rule: #333959;
+    --site-rule-soft: #252946;
+    --site-ink: #f6f4ff;
+    --site-ink-sec: #d7deee;
+    --site-ink-mute: #b3bcd9;
+    --site-ink-faint: #8188ad;
+    --site-rust: #78eaff;
+    --site-rust-soft: #347e9f;
+    --site-green: #80e9c2;
+    --site-amber: #ffcb86;
+    --site-pink: #ff85c2;
   }
 
   :root[data-site-theme='light'] {
     color-scheme: light;
-    --site-bg: #f4f0e6;
-    --site-panel: #fbf8f0;
-    --site-panel-alt: #ebe6d4;
-    --site-panel-deep: #1a1714;
-    --site-rule: #d4cebe;
-    --site-rule-soft: #e4dfce;
-    --site-ink: #1a1714;
-    --site-ink-sec: #454039;
-    --site-ink-mute: #75705f;
-    --site-ink-faint: #a8a395;
-    --site-rust: #a8472a;
-    --site-rust-soft: #d6b8a3;
-    --site-green: #3d7a4e;
-    --site-amber: #9c7322;
+    --site-bg: #f7f6ff;
+    --site-panel: #ffffff;
+    --site-panel-alt: #efecff;
+    --site-panel-deep: #eeeafb;
+    --site-rule: #cbc9e1;
+    --site-rule-soft: #e4e0fa;
+    --site-ink: #211b3c;
+    --site-ink-sec: #41395d;
+    --site-ink-mute: #5e5678;
+    --site-ink-faint: #74718c;
+    --site-rust: #5034a5;
+    --site-rust-soft: #a194cb;
+    --site-green: #186353;
+    --site-amber: #884818;
+    --site-pink: #a70f65;
   }
 
   * {
@@ -49,12 +51,10 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply font-sans antialiased;
     min-height: 100lvh;
-    background-image:
-      radial-gradient(circle at 14% 8%, hsl(var(--accent) / 0.10), transparent 30rem),
-      radial-gradient(circle at 88% 22%, hsl(var(--warning) / 0.07), transparent 28rem),
-      linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)) 50%, hsl(45 16% 5%));
+    background: var(--site-bg);
+    color: var(--site-ink);
   }
 }
 
