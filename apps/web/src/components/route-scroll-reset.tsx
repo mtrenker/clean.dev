@@ -7,6 +7,12 @@ export const RouteScrollReset = () => {
   const pathname = usePathname();
 
   useEffect(() => {
+    // A fragment never reaches the server. Keep old consulting links working
+    // without adding a stop in the visitor's back history.
+    if (pathname === '/' && window.location.hash === '#how-i-help') {
+      window.location.replace('/consulting#how-i-help');
+      return;
+    }
     if (pathname !== '/' || window.location.hash) {
       return;
     }

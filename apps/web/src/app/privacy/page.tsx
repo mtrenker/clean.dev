@@ -55,7 +55,7 @@ const PrivacyPage = async () => {
           </div>
 
           <Card className="border-l-4 border-l-[var(--site-green)] p-5">
-            <p className="font-mono text-[0.65rem] uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{documentLabel}</p>
+            <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{documentLabel}</p>
             <p className="mt-2 text-xl font-medium tracking-[-0.02em] text-[var(--site-ink)]">{documentType}</p>
             <dl className="mt-5 grid gap-3 border-t border-dashed border-[var(--site-rule)] pt-4 font-mono text-xs leading-6">
               <div>
@@ -68,8 +68,8 @@ const PrivacyPage = async () => {
               </div>
             </dl>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-dashed border-[var(--site-rule)] pt-4">
-              <span className="rounded-[2px] border border-[var(--site-green)] px-2 py-1 font-mono text-[0.65rem] uppercase tracking-[0.14em] text-[var(--site-green)]">{noCookies}</span>
-              <span className="rounded-[2px] border border-[var(--site-ink-faint)] px-2 py-1 font-mono text-[0.65rem] uppercase tracking-[0.14em] text-[var(--site-ink-mute)]">{externalBooking}</span>
+              <span className="rounded-[2px] border border-[var(--site-green)] px-2 py-1 font-mono text-xs uppercase tracking-[0.14em] text-[var(--site-green)]">{noCookies}</span>
+              <span className="rounded-[2px] border border-[var(--site-ink-faint)] px-2 py-1 font-mono text-xs uppercase tracking-[0.14em] text-[var(--site-ink-mute)]">{externalBooking}</span>
             </div>
           </Card>
         </SiteContainer>
@@ -79,7 +79,7 @@ const PrivacyPage = async () => {
         <SiteContainer className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <aside className="hidden lg:block">
             <div className="sticky top-24 rounded-[6px] border border-[var(--site-rule)] bg-[var(--site-panel)] p-5">
-              <p className="font-mono text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[var(--site-rust)]">{contentLabel}</p>
+              <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-rust)]">{contentLabel}</p>
               <ol className="mt-4 space-y-3 font-mono text-xs leading-5 text-[var(--site-ink-mute)]">
                 {sections.map((section, index) => (
                   <li key={section} className="grid grid-cols-[1.75rem_1fr] gap-2">
@@ -89,7 +89,7 @@ const PrivacyPage = async () => {
                 ))}
               </ol>
               <div className="mt-5 border-t border-dashed border-[var(--site-rule)] pt-4">
-                <p className="font-mono text-[0.65rem] uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{relatedLabel}</p>
+                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{relatedLabel}</p>
                 <Link className="mt-2 inline-flex text-sm font-medium text-[var(--site-ink)] hover:text-[var(--site-rust)]" href="/imprint">
                   {intl.formatMessage({ id: 'imprint.heading' })}
                 </Link>

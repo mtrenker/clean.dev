@@ -47,7 +47,7 @@ export const getArticleSocialImage = (slug: string): SocialImage => (
     : ROOT_SOCIAL_IMAGE
 );
 
-export type RouteKey = 'home' | 'work' | 'aiPractice' | 'contact' | 'blog' | 'imprint' | 'privacy';
+export type RouteKey = 'home' | 'consulting' | 'work' | 'aiPractice' | 'contact' | 'blog' | 'imprint' | 'privacy';
 
 interface RouteCopy {
   title: string;
@@ -77,6 +77,22 @@ export interface RouteDefinition {
 export const ROUTES: Record<RouteKey, RouteDefinition> = {
   home: {
     path: '/',
+    sitemap: true,
+    copy: {
+      en: {
+        title: 'Martin Trenker · clean.dev',
+        description: 'Experiments and essays on building software, from team workflows to local AI. Selected engineering work by Martin Trenker.',
+        ogTitle: 'Martin Trenker · clean.dev',
+      },
+      de: {
+        title: 'Martin Trenker · clean.dev',
+        description: 'Experimente und Artikel über Softwareentwicklung, von Arbeitsabläufen im Team bis zu lokaler KI. Ausgewählte Projekte von Martin Trenker.',
+        ogTitle: 'Martin Trenker · clean.dev',
+      },
+    },
+  },
+  consulting: {
+    path: '/consulting',
     sitemap: true,
     copy: {
       en: {
