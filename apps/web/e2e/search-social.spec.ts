@@ -5,6 +5,7 @@ const posts = getAllPosts();
 
 const publicRoutes = [
   { path: '/', canonical: 'https://clean.dev/' },
+  { path: '/consulting', canonical: 'https://clean.dev/consulting' },
   { path: '/work', canonical: 'https://clean.dev/work' },
   { path: '/contact', canonical: 'https://clean.dev/contact' },
   { path: '/blog', canonical: 'https://clean.dev/blog' },
@@ -15,6 +16,11 @@ const publicRoutes = [
 const germanMetadata = [
   {
     path: '/',
+    title: 'Martin Trenker · clean.dev',
+    description: 'Experimente und Artikel über Softwareentwicklung, von Arbeitsabläufen im Team bis zu lokaler KI. Ausgewählte Projekte von Martin Trenker.',
+  },
+  {
+    path: '/consulting',
     title: 'Martin Trenker · Technical Lead und Solutions Architect · München und remote im DACH-Raum',
     description: 'Technical Lead und Solutions Architect in München und remote im DACH-Raum. Ich modernisiere Architektur, verbessere Delivery und halte KI-Workflows überprüfbar.',
   },
@@ -99,7 +105,7 @@ test('crawlers without a locale cookie receive English', async ({ request }) => 
   const response = await request.get('/', { headers: { 'Accept-Language': 'de-DE' } });
   const body = await response.text();
 
-  expect(body).toContain('<title>Martin Trenker · Technical Lead and Solutions Architect · Munich and remote DACH</title>');
+  expect(body).toContain('<title>Martin Trenker · clean.dev</title>');
 });
 
 test('the shared social image renders at the required size', async ({ page, request }) => {
