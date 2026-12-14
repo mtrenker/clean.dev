@@ -10,7 +10,7 @@ import { useSkyMotion } from './use-sky-motion';
 export const comparisonPath = '/blog/basalt-vs-framework-qwen4';
 const features = [
   { href: comparisonPath, title: 'sky.ai', hint: 'sky.aiHint' },
-  { href: '/workflow-simulator', title: 'sky.sim', hint: 'sky.simHint' },
+  { href: '#yamiat', title: 'sky.inn', hint: 'sky.innHint' },
   { href: '/work', title: 'nav.work', hint: 'sky.workHint' },
 ];
 

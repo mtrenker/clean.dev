@@ -143,7 +143,6 @@ export function SiteHeader({ locale, articles }: { locale: Locale; articles: Des
     { href: '/contact', label: t('nav.contact') },
   ];
   const destinations = [
-    { href: '/workflow-simulator', label: t('sky.sim') },
     ...articles.map((article) => ({ ...article, lang: 'en' })),
     ...navigation,
     { href: '/#about', label: t('sky.about') },

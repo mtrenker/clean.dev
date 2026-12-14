@@ -51,6 +51,13 @@ for (const locale of ['en', 'de'] as const) {
     const scores = story.getByRole('listitem');
     await expect(scores).toHaveCount(6);
     await expect(story.locator('[data-dropped=true]')).toHaveCount(6);
+    // A tall result sheet must not scroll the name behind the sticky header.
+    const expectNameClearOfHeader = async () => {
+      await expect(input).toBeInViewport({ ratio: 1 });
+      const header = await page.locator('.masthead').boundingBox();
+      expect((await input.boundingBox())!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+    };
+    await expectNameClearOfHeader();
     const original = await scores.allTextContents();
     await input.fill('Una');
     await expect(story.getByRole('heading', { name: /Una/ })).toBeVisible();
@@ -58,6 +65,7 @@ for (const locale of ['en', 'de'] as const) {
 
     await story.getByRole('button', { name: de ? 'Neu würfeln' : 'Roll again' }).click();
     await expect(input).toHaveValue('Una');
+    await expectNameClearOfHeader();
     await expect(scores).toHaveCount(6);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const results = await new AxeBuilder({ page })
@@ -70,5 +78,6 @@ for (const locale of ['en', 'de'] as const) {
     await expect(scores).toHaveCount(0);
     await expect(input).toHaveValue('Mira');
     await expect(input).toBeFocused();
+    await expectNameClearOfHeader();
   });
 }

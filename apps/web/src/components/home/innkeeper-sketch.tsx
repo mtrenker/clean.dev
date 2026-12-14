@@ -30,15 +30,9 @@ function CharacterSheet({
   copy: InnkeeperCopy;
 }) {
   const { abilities, gesture, speech } = character;
-  const sheet = useRef<HTMLDivElement>(null);
-
-  // Only reveal on the first roll. Keep the roll button reachable on short screens.
-  useEffect(() => {
-    sheet.current?.scrollIntoView({ block: 'nearest' });
-  }, []);
 
   return (
-    <div ref={sheet} className={styles.sheet}>
+    <div className={styles.sheet}>
       <div className={styles.numbers}>
         <h3>{copy.title}</h3>
         <div className={styles.rule}>{copy.rule}</div>
@@ -96,12 +90,19 @@ export function InnkeeperSketch({ children, copy }: { children: ReactNode; copy:
   const field = useRef<HTMLInputElement>(null);
   const rollButton = useRef<HTMLButtonElement>(null);
   const name = draft.trim();
+  const tale = useRef<HTMLDivElement>(null);
+  const hasCharacter = character !== null;
+
+  // Anchor the first reveal to the controls, regardless of how tall the results are.
+  useEffect(() => {
+    if (hasCharacter) tale.current?.scrollIntoView({ block: 'start' });
+  }, [hasCharacter]);
 
   return (
     <>
       <div className={personal.personal}>
         {children}
-        <div className={styles.tale}>
+        <div ref={tale} className={styles.tale}>
           <label htmlFor="keeper">{character ? copy.again : copy.label}</label>
           <div className={styles.line}>
             {copy.before}{' '}
