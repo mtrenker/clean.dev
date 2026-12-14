@@ -45,6 +45,8 @@ python3 -m http.server 0 --bind 127.0.0.1 --directory docs/skyline
 - [pixels.py](art/pixels.py) draws the 800 × 177 city and train separately on the same grid
   (seed 779), the tiny jelly icon, and the district sprites, shop and railway (seed 213).
   Keep nearest-neighbour scaling for pixel scenery and smooth sampling for the luminous sky.
+- [personal.py](art/personal.py) draws the storefront, visual editor and floating inn
+  for the homepage (seed 441).
 - [reference.js](reference.js) selects a scene and schedules frames. [renderer.js](renderer.js)
   maps the visible crop to a mesh. [water.js](water.js) tracks strokes and the pressure pulse.
   [Scene vertices](scene.vert.glsl) move the layers and [scene fragments](scene.frag.glsl)
@@ -79,7 +81,7 @@ regenerate as above and refresh the website's static files from the repository r
 ```sh
 cp docs/skyline/*.glsl apps/web/public/skyline/
 cp docs/skyline/generated/*.{json,webp} apps/web/public/skyline/
-cp docs/skyline/generated/{book,city,jelly,marker,quay,train,twin,up}.png apps/web/public/skyline/
+cp docs/skyline/generated/{book,case,city,editor,island,jelly,marker,quay,shop,train,twin,up}.png apps/web/public/skyline/
 ```
 
 These commands use Bash brace expansion. The website ships the posters, textures, manifests,
