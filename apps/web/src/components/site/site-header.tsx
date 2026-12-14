@@ -142,6 +142,9 @@ export function SiteHeader({ locale, articles }: { locale: Locale; articles: Des
     { href: '/workflow-simulator', label: t('sky.sim') },
     ...articles.map((article) => ({ ...article, lang: 'en' })),
     ...navigation,
+    { href: '/#about', label: t('sky.about') },
+    { href: '/#work', label: t('sky.selectedWork') },
+    { href: '/#yamiat', label: 'Yamiat' },
     { href: '/consulting', label: t('nav.howIHelp') },
     { href: '/', label: t('sky.return') },
   ];

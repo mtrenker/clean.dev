@@ -1,6 +1,7 @@
 import { headers, cookies } from 'next/headers';
 import { createIntl } from 'react-intl';
 import { WritingList } from '@/components/blog/writing';
+import { PersonalStories } from '@/components/home/personal-stories';
 import { getAllPosts } from '@/lib/blog';
 import { getLocale, loadMessages } from '@/lib/locale';
 import { buildRouteMetadata } from '@/lib/site-metadata';
@@ -17,9 +18,7 @@ export default async function Page() {
   return (
     <main id="main-content" tabIndex={-1} className="district">
       <WritingList posts={getAllPosts()} locale={locale} intl={intl} heading="sky.writing" />
-      <p id="how-i-help">
-        <a href="/consulting#how-i-help">{intl.formatMessage({ id: 'nav.howIHelp' })} →</a>
-      </p>
+      <PersonalStories locale={locale} intl={intl} />
     </main>
   );
 }
