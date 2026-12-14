@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { getAllPosts } from '../src/lib/blog';
 
 const posts = getAllPosts();
-const publicRoutes = ['/', '/work', '/work/ai-assisted-engineering', '/contact', '/blog', '/imprint', '/privacy', '/workflow-simulator'];
+const publicRoutes = ['/', '/consulting', '/work', '/work/ai-assisted-engineering', '/contact', '/blog', '/imprint', '/privacy', '/workflow-simulator'];
 const articleRoutes = posts.map((post) => `/blog/${post.slug}`);
 const blogRoutes = posts.length > 0 ? ['/blog', ...articleRoutes] : [];
 const siteThemes = ['dark', 'light'] as const;
@@ -16,7 +16,8 @@ const useSiteTheme = async (page: Page, theme: typeof siteThemes[number]) => {
 };
 
 const primaryPages = [
-  { path: '/', heading: /improve digital systems and products/i },
+  { path: '/', heading: /^clean\.dev$/i },
+  { path: '/consulting', heading: /improve digital systems and products/i },
   { path: '/work', heading: /technical lead and solutions architect/i },
   { path: '/contact', heading: /tell me what needs to change/i },
   { path: '/workflow-simulator', heading: /systems thinking playground/i },
@@ -95,12 +96,20 @@ test.describe('blog accessibility', () => {
     test.skip(!articleRoutes.includes('/blog/basalt-vs-framework-qwen4'), 'Article not present.');
     await page.goto('/blog/basalt-vs-framework-qwen4');
 
-    const figure = page.getByRole('figure', { name: /time to a complete answer, per task/i });
+    const figure = page.getByRole('figure', { name: /time to a complete answer, thinking off/i });
     await expect(figure).toBeVisible();
-    await expect(figure.getByRole('listitem').filter({ hasText: /llama\.cpp\s*[\d.]+ s/i })).toHaveCount(5);
-    await expect(figure).toContainText('17.4 s');
-    await expect(figure).toContainText('0.45 s');
-    await expect(figure).toContainText(/hardware, weights and engine all differ/i);
+    const repository = figure.getByRole('listitem').filter({ hasText: 'Repository question' });
+    await expect(repository).toContainText(/Framework\s*17\.35 s/);
+    await expect(repository).toContainText(/5090 cpp\s*1\.72 s/);
+    await expect(repository).toContainText(/5090 Basalt\s*0\.455 s/);
+    await expect(figure).toContainText('different weights and decoding settings');
+    for (const property of ['og:image:alt', 'twitter:image:alt']) {
+      const alt = page.locator(`meta[property="${property}"], meta[name="${property}"]`);
+      await expect(alt).toHaveAttribute(
+        'content',
+        /How fast can Qwen4 find a one-line bug\?.*17\.35 s.*1\.72 s.*0\.455 s/,
+      );
+    }
   });
 });
 
@@ -145,10 +154,10 @@ test.describe('public site mobile friendliness', () => {
     });
   }
 
-  test('homepage presents core navigation and CTAs on mobile', async ({ page, isMobile }) => {
+  test('consulting page presents core navigation and CTAs on mobile', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'mobile-specific UX check');
 
-    await page.goto('/');
+    await page.goto('/consulting');
 
     await expect(page.getByRole('banner')).toBeVisible();
     await expect(page.getByRole('navigation', { name: /main/i })).toBeVisible();
@@ -160,9 +169,6 @@ test.describe('public site mobile friendliness', () => {
   });
 
   test('the mobile navigation fits narrow widths in English and German', async ({ page }) => {
-    // Below lg the bottom pill keeps three items and Articles sits in the header
-    // (docs/article-graphics-and-share-cards.md). Measured on an article, so the
-    // wider active Articles item is the one that has to fit.
     const route = articleRoutes[0] ?? '/';
     const articlesLabel = { en: 'Articles', de: 'Artikel' } as const;
 
@@ -178,13 +184,8 @@ test.describe('public site mobile friendliness', () => {
           const header = document.querySelector('header');
           const brand = box(header?.querySelector('a[href="/"] span'));
           const controls = box(header?.querySelector('button'));
-          const pill = box(document.querySelector('nav.fixed[aria-label="Main navigation"] > ul'));
-
           return {
             overflow: documentElement.scrollWidth - documentElement.clientWidth,
-            availableWidth: documentElement.clientWidth - 24,
-            pillWidth: pill?.width,
-            pillItems: document.querySelectorAll('nav.fixed[aria-label="Main navigation"] a').length,
             brandRight: brand?.right,
             brandWidth: brand?.width,
             controlsLeft: controls?.left,
@@ -192,8 +193,7 @@ test.describe('public site mobile friendliness', () => {
         });
 
         expect(layout.overflow, `${locale} ${width}`).toBeLessThanOrEqual(1);
-        expect(layout.pillItems, `${locale} ${width}`).toBe(3);
-        expect(layout.pillWidth!, `${locale} ${width}`).toBeLessThanOrEqual(layout.availableWidth);
+        await expect(page.getByRole('banner').getByRole('navigation').getByRole('link')).toHaveCount(posts.length ? 3 : 2);
 
         if (posts.length === 0) continue;
         const articles = page.getByRole('banner').getByRole('link', { name: articlesLabel[locale], exact: true });
@@ -238,8 +238,8 @@ test.describe('public site mobile friendliness', () => {
     await expect(page).toHaveURL(/\/blog$/);
   });
 
-  test('primary homepage actions are visible without scrolling and have comfortable targets', async ({ page }) => {
-    await page.goto('/');
+  test('primary consulting page actions are visible without scrolling and have comfortable targets', async ({ page }) => {
+    await page.goto('/consulting');
 
     for (const name of [/discuss a project/i, /see relevant work/i]) {
       const target = page.getByRole('link', { name }).first();
@@ -255,7 +255,7 @@ test.describe('public site mobile friendliness', () => {
 
   test('profile role renders safely at the narrowest supported width', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto('/');
+    await page.goto('/consulting');
 
     const expectWrappedProfileRole = async (role: string) => {
       const profileMeta = page.locator('p').filter({ hasText: role }).first();
@@ -301,8 +301,8 @@ test.describe('public site mobile friendliness', () => {
     await expectWrappedProfileRole('Technical Lead und Solutions Architect');
   });
 
-  test('homepage leads with verified project evidence and does not promote an empty blog', async ({ page }) => {
-    await page.goto('/');
+  test('consulting page leads with verified project evidence and does not promote an empty blog', async ({ page }) => {
+    await page.goto('/consulting');
 
     const main = page.getByRole('main');
     const proofBand = main.locator('section', { has: page.locator('#home-proof-heading') }).first();
@@ -351,6 +351,87 @@ test.describe('public site mobile friendliness', () => {
 });
 
 test.describe('public site semantic UX', () => {
+  test('the sky previews on focus and only navigates on activation', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const layers: string[] = [];
+    page.on('request', request => {
+      if (/\/skyline\/.*\.(glsl|json)$/.test(request.url())) layers.push(request.url());
+    });
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Play sky animation' })).toBeVisible();
+    const links = page.getByRole('navigation', { name: 'Featured links' }).getByRole('link');
+    await links.first().focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(links.nth(1)).toBeFocused();
+    await expect(page.locator('[data-sky="mono"]')).toHaveAttribute('data-active', 'true');
+    await expect(page).toHaveURL('/');
+    expect(layers).toEqual([]);
+    await expect(page.locator('#sky canvas')).toHaveCount(0);
+    await expect(links.nth(1)).toHaveAccessibleName('Who runs the inn?');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/#yamiat');
+    await expect(page.locator('#yamiat')).toBeFocused();
+    await expect(page.locator('#yamiat')).toBeInViewport();
+  });
+
+  test('the entrance hands off to the writing without WebGL', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.goto('/');
+    await expect(page.locator('.motion')).toHaveAttribute('data-playing', 'true');
+    await expect(page.locator('.motion')).toBeHidden();
+    await expect(page.locator('#sky canvas')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Go to writing' }).click();
+    await expect(page.getByRole('main')).toBeFocused();
+    await expect.poll(() => page.getByRole('banner').evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+    if (posts.length) {
+      await page.getByRole('main').getByRole('link', { name: posts[0].frontmatter.title }).click();
+      await expect(page).toHaveURL(`/blog/${posts[0].slug}`);
+    }
+  });
+
+  test('article contents links clear the sticky masthead', async ({ page }) => {
+    test.skip(!articleRoutes.includes('/blog/basalt-vs-framework-qwen4'), 'Needs the benchmark post.');
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.goto('/blog/basalt-vs-framework-qwen4');
+    const contents = page.getByRole('navigation', { name: 'In this article' });
+    const section = contents.getByRole('link', { name: 'Where the 17 seconds went' });
+    await section.press('Enter');
+    const heading = page.getByRole('heading', { name: 'Where the 17 seconds went' });
+    await expect(heading).toBeFocused();
+    await expect(section).toHaveAttribute('aria-current', 'location');
+    const masthead = await page.getByRole('banner').boundingBox();
+    expect((await heading.boundingBox())!.y).toBeGreaterThan(masthead!.height);
+    await page.reload();
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+  });
+
+  test('the original consulting fragment still reaches the section', async ({ page }) => {
+    await page.goto('/#how-i-help');
+    await expect(page).toHaveURL('/consulting#how-i-help');
+    await expect(page.locator('#how-i-help')).toBeFocused();
+  });
+
+  test('the keyboard prompt finds a published article and returns focus on escape', async ({ page }) => {
+    test.skip(!posts.length, 'Needs a post.');
+    await page.goto('/');
+    const trigger = page.getByRole('button', { name: /jump to/i });
+    await trigger.click();
+    const menu = page.getByRole('dialog');
+    await expect(menu.getByRole('option', { name: 'Yamiat' })).toHaveCount(1);
+    await expect(menu.locator('a[href="/workflow-simulator"]')).toHaveCount(0);
+    await menu.getByRole('combobox').fill('qwen');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('Control+k');
+    await page.getByRole('dialog').getByRole('combobox').fill(posts[0].frontmatter.title);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`/blog/${posts[0].slug}$`));
+  });
+
   for (const pageInfo of primaryPages) {
     test(`${pageInfo.path} has stable page semantics`, async ({ page }) => {
       await page.goto(pageInfo.path);
@@ -362,8 +443,8 @@ test.describe('public site semantic UX', () => {
     });
   }
 
-  test('homepage presents the approved lower-page sections in order', async ({ page }) => {
-    await page.goto('/');
+  test('consulting page presents the approved lower-page sections in order', async ({ page }) => {
+    await page.goto('/consulting');
 
     const headings = await page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents();
     expect(headings).toEqual([
@@ -379,10 +460,10 @@ test.describe('public site semantic UX', () => {
   });
 
   test('How I help is reachable from every public route with pointer and keyboard', async ({ page }) => {
-    for (const route of ['/', '/work', '/contact']) {
+    for (const route of ['/', '/consulting', '/work', '/contact']) {
       await page.goto(route);
       await page.getByRole('link', { name: 'How I help', exact: true }).click();
-      await expect(page).toHaveURL(/\/#how-i-help$/);
+      await expect(page).toHaveURL(/\/consulting#how-i-help$/);
 
       const pointerResult = await page.locator('#how-i-help').evaluate((section) => ({
         top: section.getBoundingClientRect().top,
@@ -391,13 +472,15 @@ test.describe('public site semantic UX', () => {
       }));
       expect(pointerResult.top).toBeCloseTo(96, 0);
       expect(pointerResult.activeElementId).toBe('how-i-help');
-      expect(pointerResult.focusVisible).toBe(false);
+      // Only a same-document jump retains pointer modality. On a new
+      // document the browser decides whether to highlight the fragment.
+      if (route === '/consulting') expect(pointerResult.focusVisible).toBe(false);
 
       await page.goto(route);
       const navigationLink = page.getByRole('link', { name: 'How I help', exact: true });
       await navigationLink.focus();
       await page.keyboard.press('Enter');
-      await expect(page).toHaveURL(/\/#how-i-help$/);
+      await expect(page).toHaveURL(/\/consulting#how-i-help$/);
 
       const keyboardResult = await page.locator('#how-i-help').evaluate((section) => ({
         top: section.getBoundingClientRect().top,
@@ -409,7 +492,7 @@ test.describe('public site semantic UX', () => {
       expect(keyboardResult.focusVisible).toBe(true);
     }
 
-    await page.goto('/#how-i-help');
+    await page.goto('/consulting#how-i-help');
     const directEntryResult = await page.locator('#how-i-help').evaluate((section) => ({
       top: section.getBoundingClientRect().top,
       activeElementId: document.activeElement?.id,
@@ -424,7 +507,7 @@ test.describe('public site semantic UX', () => {
     await page.goto('/work');
     await page.evaluate(() => window.scrollTo(0, 320));
     await page.getByRole('link', { name: 'How I help', exact: true }).click();
-    await expect(page).toHaveURL(/\/#how-i-help$/);
+    await expect(page).toHaveURL(/\/consulting#how-i-help$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/work$/);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
@@ -432,13 +515,14 @@ test.describe('public site semantic UX', () => {
     await page.goto('/');
     await page.evaluate(() => window.scrollTo(0, 320));
     await page.getByRole('link', { name: 'How I help', exact: true }).click();
-    await expect(page).toHaveURL(/\/#how-i-help$/);
+    await expect(page).toHaveURL(/\/consulting#how-i-help$/);
     await page.goBack();
-    await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('');
+    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'clean.dev' })).toBeVisible();
   });
 
   test('engagement formats state cadence without promising availability', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/consulting');
 
     for (const text of [
       'Embedded Technical Lead or Solutions Architect',
@@ -454,7 +538,7 @@ test.describe('public site semantic UX', () => {
   });
 
   test('AI trust content states client-approved and reviewable use', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/consulting');
     await expect(page.getByRole('heading', { level: 3, name: 'How do you use AI in client work?' })).toBeVisible();
     await expect(page.getByText(/only within the client's approved security and data-handling constraints.*keep important actions reviewable/i)).toBeVisible();
 
@@ -464,8 +548,8 @@ test.describe('public site semantic UX', () => {
     await expect(page.getByText(/nur innerhalb der freigegebenen sicherheits- und datenschutzvorgaben.*halte wichtige aktionen überprüfbar/i)).toBeVisible();
   });
 
-  test('German lower homepage matches the approved copy', async ({ page }) => {
-    await page.goto('/');
+  test('German consulting page matches the approved copy', async ({ page }) => {
+    await page.goto('/consulting');
     await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'de', url: page.url() }]);
     await page.reload();
 
@@ -529,7 +613,7 @@ test.describe('public site semantic UX', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Technical Lead und Solutions Architect.' })).toBeVisible();
     await expect(page.getByText(/vom react-frontend der kassensoftware ins crm-backend/i)).toBeVisible();
-    await expect(page.getByText(/verfügbar ab september 2026 · 2–5 tage\/woche · münchen und remote im dach-raum · deutsch und englisch/i).first()).toBeVisible();
+    await expect(page.getByText(/verfügbar · 2–5 tage\/woche · münchen und remote im dach-raum · deutsch und englisch/i).first()).toBeVisible();
     const germanDownload = page.getByRole('link', { name: 'Deutsches Projektdossier als Markdown herunterladen' });
     await expect(germanDownload).toHaveAttribute('href', '/work/dossier?locale=de');
     const germanResponse = await page.request.get('/work/dossier?locale=de');
@@ -571,7 +655,7 @@ test.describe('public site semantic UX', () => {
   });
 
   test('Douglas is one targetable progression case in English and German', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/consulting');
     const douglasLink = page.getByRole('link', { name: 'Douglas', exact: true }).first();
     await expect(douglasLink).toHaveAttribute('href', '/work#douglas');
     await douglasLink.click();
@@ -610,12 +694,12 @@ test.describe('public site semantic UX', () => {
   });
 
   test('German positioning preserves the approved commercial facts', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/consulting');
     await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'de', url: page.url() }]);
     await page.reload();
 
     await expect(page.getByRole('heading', { level: 1, name: /ich verbessere digitale systeme und produkte/i })).toBeVisible();
-    await expect(page.getByText(/verfügbar ab september 2026 · 2–5 tage\/woche · deutsch und englisch/i).first()).toBeVisible();
+    await expect(page.getByText(/verfügbar · 2–5 tage\/woche · deutsch und englisch/i).first()).toBeVisible();
 
     for (const name of [/projekt besprechen/i, /projekte ansehen/i]) {
       const action = page.getByRole('link', { name }).first();

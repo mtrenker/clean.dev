@@ -1,6 +1,25 @@
 # Article graphics and share cards
 
-Status: accepted by Martin on 11 December 2026 after the preview checkpoint. Not deployed yet.
+## Skyline revision (#162)
+
+The Qwen4 article now compares three setups on two machines. Keep the original URL and publication
+date. Mark the 14 December revision with `updated`. The Framework configuration names a Q6_K file,
+but its origin is unverified.
+
+- Use the median-total request and its own first-token wait for each task and setup. Show elapsed
+  time on a common 0–18 s scale, or normalize each bar to show the fraction spent waiting.
+- The chart ratios divide llama.cpp time by Basalt time **on the RTX 5090**. Do not use the
+  Framework as the numerator. The desktop runs differ in weights and decoding settings.
+- The cover asks how fast Qwen4 finds a one-line bug. The pixel towers sit beside the question,
+  above the three repository timings. Match the article's precision: three decimals below a
+  second, two otherwise. If the measurements change, recheck both the PNG and its alt text.
+- Design each cover for its topic. Keep the Skyline wordmark and type, not a fixed layout.
+  The root card is unchanged.
+
+## Original two-setup design (historical)
+
+Accepted on 11 December 2026. The Skyline revision above supersedes the earlier presentation and
+attribution where they differ.
 First use: `/blog/basalt-vs-framework-qwen4`. Extends section 7 and 10.6 of
 [search-social-presentation-spec.md](search-social-presentation-spec.md); everything not named
 here keeps that spec.
@@ -60,8 +79,8 @@ hardware pairs. The slug stays `basalt-vs-framework-qwen4`.
 `getArticleSocialImage(slug)` in `src/lib/site-metadata.ts` is the single source. It returns
 `/blog/<slug>/share.png` with its own alt text when `ARTICLE_SHARE_CARDS` lists the slug, otherwise
 the root card and alt. Open Graph, Twitter and the Article JSON-LD `image` all read it, so they cannot
-disagree. The PNG is served by the route handler `src/app/blog/[slug]/share.png/route.tsx`; slugs
-without a card return 404 and are never referenced.
+disagree. The approved artwork is a static PNG. Publish it with the article, and remove it and
+its metadata together if the article is retired.
 
 ## Evidence rules for figures
 
@@ -194,10 +213,8 @@ a content-model change (per-post language, localisation, new components) is a se
 5. Navigation, the sitemap, RSS and `/blog` indexing pick the post up from `getAllPosts()`.
 6. Share image: without a card, OG, Twitter and JSON-LD use the root card. To add one:
    - Add the slug and alt text to `ARTICLE_SHARE_CARDS` in `src/lib/site-metadata.ts`.
-   - Add a Satori component in `src/components/blog/`.
-   - Register it in `compositions` in `src/app/blog/[slug]/share.png/route.tsx`; the type requires
-     every listed slug.
-   - The rules from "Share card" above apply.
+   - Save the approved 1200×630 PNG as `public/blog/<slug>/share.png`.
+   - Review at full size and 360 px wide. Keep the point of the article legible at feed size.
 7. Check `/blog` and the post in both themes and both shell locales at 320 px and desktop, then run
    the "Run blog and navigation browser checks" step in `.github/workflows/deploy.yaml` locally.
    The Docker smoke checks only this first article.

@@ -4,25 +4,28 @@ import type { Metadata } from 'next';
 import {
   IBM_Plex_Mono,
   Newsreader,
-  Source_Sans_3,
+  DM_Sans,
+  Jersey_10,
+  Space_Grotesk,
 } from 'next/font/google';
 import './globals.css';
 import { headers, cookies } from 'next/headers';
 import { createIntl } from 'react-intl';
 import { auth, signIn, signOut } from 'auth';
 import { IntlProviderWrapper } from '@/components/intl-provider';
-import { LanguageSwitcher } from '@/components/language-switcher';
+import { SiteHeader } from '@/components/site/site-header';
 import { RouteScrollReset } from '@/components/route-scroll-reset';
-import { ThemeToggle } from '@/components/site/theme-toggle';
-import { AppFooter, AppNavigation, Link } from '@/components/ui';
+import { AppFooter } from '@/components/ui';
 import { getAllPosts } from '@/lib/blog';
 import { getLocale, loadMessages } from '@/lib/locale';
 import { getSocialProfiles } from '@/lib/social-profiles';
 import { getSiteStructuredData, serializeStructuredData } from '@/lib/structured-data';
 
-const fontSans = Source_Sans_3({
+const pixel = Jersey_10({ subsets: ['latin'], weight: '400', variable: '--font-pixel' });
+const display = Space_Grotesk({ subsets: ['latin'], variable: '--font-display' });
+
+const fontSans = DM_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
   display: 'swap',
   variable: '--font-sans-google',
 });
@@ -84,12 +87,13 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
   const intl = createIntl({ locale, messages });
   const socialLinks = getSocialProfiles(intl);
   // Articles is linked only once a post exists (docs/article-graphics-and-share-cards.md).
-  const articlesLink = getAllPosts().length > 0
+  const articles = getAllPosts().map(({ slug, frontmatter }) => ({ href: `/blog/${slug}`, label: frontmatter.title }));
+  const articlesLink = articles.length > 0
     ? { href: '/blog', label: intl.formatMessage({ id: 'nav.articles' }) }
     : null;
 
   return (
-    <html lang={locale}>
+    <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -103,7 +107,7 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
           }}
         />
       </head>
-      <body className={`${fontSans.variable} ${fontMono.variable} ${fontSerif.variable} pb-20 font-sans antialiased lg:pb-0`}>
+      <body className={`${fontSans.variable} ${fontMono.variable} ${fontSerif.variable} ${pixel.variable} ${display.variable} font-sans antialiased`}>
         <RouteScrollReset />
         <a
           href="#main-content"
@@ -112,66 +116,21 @@ const RootLayout = async ({ children }: PropsWithChildren) => {
           {intl.formatMessage({ id: 'nav.skipToMain' })}
         </a>
         <IntlProviderWrapper locale={locale} messages={messages}>
-          <AppNavigation
-            brand={(
-              <Link className="group flex items-center gap-2 font-mono text-sm font-semibold uppercase tracking-[0.14em]" href="/">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-[3px] border border-[var(--site-rust-soft)] bg-transparent text-[var(--site-rust)] transition group-hover:bg-[var(--site-rust)] group-hover:text-[var(--site-bg)]">/</span>
-                <span className="hidden sm:inline-block text-[var(--site-ink)]">
-                  clean.dev
-                </span>
-              </Link>
-            )}
-            items={[
-              { href: '/work', label: intl.formatMessage({ id: 'nav.work' }) },
-              { href: '/#how-i-help', label: intl.formatMessage({ id: 'nav.howIHelp' }) },
-              ...(articlesLink ? [{ ...articlesLink, compactPlacement: 'header' as const }] : []),
-              { href: '/contact', label: intl.formatMessage({ id: 'nav.contact' }) },
-            ]}
-            rightSlot={(
-              <>
-                <ThemeToggle />
-                <LanguageSwitcher currentLocale={locale} />
-              </>
-            )}
-          />
+          <SiteHeader locale={locale} articles={articles} />
           {children}
           <AppFooter
             actionSlot={
-              session ? (
-                <>
-                  <span aria-hidden="true" className="text-foreground/40">|</span>
-                  <form action={async () => {
-                    'use server';
-                    await signOut();
-                  }}>
-                    <button
-                      className="text-label text-xs text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                      type="submit"
-                    >
-                      {intl.formatMessage({ id: 'nav.logout' })}
-                    </button>
-                  </form>
-                </>
-              ) : (
-                <>
-                  <span aria-hidden="true" className="text-foreground/40">|</span>
-                  <form action={async () => {
-                    'use server';
-                    await signIn('github');
-                  }}>
-                    <button
-                      className="text-label text-xs text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                      type="submit"
-                    >
-                      {intl.formatMessage({ id: 'nav.login' })}
-                    </button>
-                  </form>
-                </>
-              )
+              <form action={session
+                ? async () => { 'use server'; await signOut(); }
+                : async () => { 'use server'; await signIn('github'); }}>
+                <button type="submit">{intl.formatMessage({ id: session ? 'nav.logout' : 'nav.login' })}</button>
+              </form>
             }
             copyright={intl.formatMessage({ id: 'footer.copyright' }, { year: new Date().getFullYear() })}
             links={[
+              { href: '/', label: intl.formatMessage({ id: 'sky.return' }) },
               ...(articlesLink ? [articlesLink] : []),
+              { href: '/consulting#how-i-help', label: intl.formatMessage({ id: 'nav.howIHelp' }) },
               { href: '/contact', label: intl.formatMessage({ id: 'nav.contact' }) },
               { href: '/imprint', label: intl.formatMessage({ id: 'nav.legal' }) },
               { href: '/privacy', label: intl.formatMessage({ id: 'nav.privacy' }) },

@@ -59,7 +59,7 @@ const ContactPage = async () => {
             </Card>
 
             <Card as="section" className="p-6">
-              <h2 className="font-mono text-[0.68rem] uppercase tracking-[0.16em] text-[var(--site-rust)]">
+              <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-rust)]">
                 {intl.formatMessage({ id: 'contact.context.heading' })}
               </h2>
               <ol className="mt-5 space-y-5">
@@ -73,7 +73,7 @@ const ContactPage = async () => {
             </Card>
 
             <Card className="p-6">
-              <p className="font-mono text-[0.68rem] uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">
+              <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">
                 {locale === 'de' ? 'Direkt' : 'Direct'}
               </p>
               <a href="mailto:info@clean.dev" className="mt-3 block text-lg font-medium text-[var(--site-ink)] transition hover:text-[var(--site-rust)]">

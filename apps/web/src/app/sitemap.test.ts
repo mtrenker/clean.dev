@@ -11,6 +11,7 @@ vi.mock('@/lib/blog', () => ({
 
 const staticUrls = [
   'https://clean.dev/',
+  'https://clean.dev/consulting',
   'https://clean.dev/work',
   'https://clean.dev/contact',
   'https://clean.dev/imprint',
@@ -22,7 +23,7 @@ describe('sitemap route', () => {
     getAllPostsMock.mockReturnValue([]);
   });
 
-  it('contains exactly the five static public routes when the blog is empty', () => {
+  it('contains exactly the six static public routes when the blog is empty', () => {
     const result = sitemap();
 
     expect(result.map((entry) => entry.url)).toEqual(staticUrls);

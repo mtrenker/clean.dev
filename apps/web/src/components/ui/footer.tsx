@@ -1,5 +1,5 @@
 import React from 'react';
-import { Container } from './container';
+import './footer.css';
 import { Link } from './link';
 import { SocialIcon } from './social-icon';
 
@@ -22,44 +22,47 @@ interface AppFooterProps {
   actionSlot?: React.ReactNode;
 }
 
-export const AppFooter: React.FC<AppFooterProps> = ({
-  copyright,
-  links,
-  socialLinks,
-  actionSlot,
-}) => {
+export const AppFooter: React.FC<AppFooterProps> = ({ copyright, links, socialLinks, actionSlot }) => {
   return (
-    <footer className="border-t border-border bg-background print:hidden">
-      <Container className="flex flex-col items-center justify-between gap-4 px-6 py-8 md:flex-row md:px-12 lg:px-24">
-        <p className="text-label text-xs text-muted-foreground">{copyright}</p>
-        <nav aria-label="Footer navigation" className="flex flex-col items-center gap-4 md:items-end md:gap-5">
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 md:justify-end">
+    <footer className="site-footer print:hidden">
+      <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
+        <p className="text-label text-center md:text-left">{copyright}</p>
+        <nav
+          aria-label="Footer navigation"
+          className="flex flex-col items-center gap-4 md:items-end md:gap-5"
+        >
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 md:justify-end">
             {links.map((item) => (
-              <Link key={item.href} href={item.href} variant="muted" className="text-label text-xs">
+              <a key={item.href} href={item.href}>
                 {item.label}
-              </Link>
+              </a>
             ))}
-            {actionSlot}
           </div>
-          {socialLinks && socialLinks.length > 0 ? (
-            <div className="flex items-center justify-center gap-3 md:justify-end" aria-label="Social links">
-              {socialLinks.map((item) => (
-                <Link
-                  ariaLabel={item.ariaLabel}
-                  href={item.href}
-                  key={item.href}
-                  variant="muted"
-                  className="inline-flex items-center justify-center rounded-sm border border-border p-2"
-                  external
-                >
-                  <SocialIcon profile={item.key} />
-                  <span className="sr-only">{item.label}</span>
-                </Link>
-              ))}
-            </div>
-          ) : null}
+          <div className="flex items-center gap-6">
+            {actionSlot}
+            {socialLinks && socialLinks.length > 0 ? (
+              <div
+                className="flex items-center justify-center gap-3 md:justify-end"
+                aria-label="Social links"
+              >
+                {socialLinks.map((item) => (
+                  <Link
+                    ariaLabel={item.ariaLabel}
+                    href={item.href}
+                    key={item.href}
+                    variant="muted"
+                    className="inline-flex items-center justify-center rounded-sm border border-[var(--site-rule)] p-2"
+                    external
+                  >
+                    <SocialIcon profile={item.key} />
+                    <span className="sr-only">{item.label}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </nav>
-      </Container>
+      </div>
     </footer>
   );
 };

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Skyline motion reference · clean.dev</title>
+    <link rel="stylesheet" href="reference.css" />
+    <script type="module" src="reference.js"></script>
+  </head>
+  <body>
+    <main>
+      <section id="sky" aria-label="Skyline">
+        <div class="art" aria-hidden="true">
+          <div
+            class="scene"
+            data-sky="medusa"
+            data-active="true"
+            style="--poster: url(generated/medusa.webp)"
+          ></div>
+          <div class="scene" data-sky="mono" style="--poster: url(generated/mono.webp)"></div>
+          <div class="scene" data-sky="twins" style="--poster: url(generated/twins.webp)"></div>
+        </div>
+        <div class="preview" hidden>
+          <button id="previous" aria-label="Previous preview">‹</button>
+          <button id="next" aria-label="Next preview">›</button>
+        </div>
+        <div class="copy">
+          <h1>clean<span>.</span>dev</h1>
+          <p>Skyline motion reference</p>
+          <nav aria-label="Sample stories">
+            <a class="chosen" href="#first">Jellyfish</a>
+            <a href="#second">Blossom tree</a>
+            <a href="#third">Twin planets</a>
+          </nav>
+          <output id="preview" aria-label="Current preview"></output>
+        </div>
+        <button class="motion" hidden></button>
+      </section>
+      <article>
+        <h2>Motion notes</h2>
+        <section id="first">
+          <h3>Jellyfish</h3>
+          <p>
+            Watch the tentacles follow each contraction. Sweep across the ends, then stop. Click or
+            tap the bell, or focus it and press Enter.
+          </p>
+        </section>
+        <section id="second">
+          <h3>Blossom tree</h3>
+          <p>
+            Watch the light travel from the roots into the branches. Petals drift away from the
+            crown.
+          </p>
+        </section>
+        <section id="third">
+          <h3>Twin planets</h3>
+          <p>Follow the light passing between the two rotating spheres. The skyline stays still.</p>
+        </section>
+        <a href="#sky">Back to the skyline</a>
+      </article>
+    </main>
+  </body>
+</html>
