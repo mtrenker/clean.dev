@@ -66,8 +66,6 @@ export const TASK_TIMINGS: TaskTiming[] = [
   },
 ];
 
-export const SHARE_CARD_TASK = TASK_TIMINGS.find((task) => task.id === 'repository')!;
-
 export const formatSeconds = (seconds: number) => `${seconds.toFixed(seconds < 1 ? 3 : 2)} s`;
 
 export const desktopRatio = (task: TaskTiming) =>

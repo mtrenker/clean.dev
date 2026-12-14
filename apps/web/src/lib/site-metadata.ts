@@ -25,18 +25,18 @@ const ROOT_SOCIAL_IMAGE: SocialImage = {
 };
 
 /**
- * Articles with their own 1200×630 share card, served by
- * app/blog/[slug]/share.png/route.tsx. Every other article uses the root card.
+ * Bespoke 1200×630 covers live at public/blog/<slug>/share.png.
+ * Articles without one use the root card.
  */
 export const ARTICLE_SHARE_CARDS = {
   'basalt-vs-framework-qwen4': {
-    alt: 'Qwen4 on a 13,885-token repository prompt. Median time to the same 37-token answer over three runs with thinking off: llama.cpp on Ryzen AI Max+ 395, 17.35 s; llama.cpp on RTX 5090, 1.72 s; Basalt on RTX 5090, 0.455 s. The RTX 5090 runs use different weights and decoding settings.',
+    alt: 'How fast can Qwen4 find a one-line bug? Median time to the same 37-token answer from a 13,885-token prompt: Ryzen AI Max+ 395 with llama.cpp, 17.35 s; RTX 5090 with llama.cpp, 1.72 s; RTX 5090 with Basalt, 0.455 s. Three runs with thinking off. Weights and decoding settings differ.',
   },
 } satisfies Record<string, { alt: string }>;
 
-export type ArticleShareCardSlug = keyof typeof ARTICLE_SHARE_CARDS;
+type ArticleShareCardSlug = keyof typeof ARTICLE_SHARE_CARDS;
 
-export const hasArticleShareCard = (slug: string): slug is ArticleShareCardSlug => (
+const hasArticleShareCard = (slug: string): slug is ArticleShareCardSlug => (
   Object.prototype.hasOwnProperty.call(ARTICLE_SHARE_CARDS, slug)
 );
 

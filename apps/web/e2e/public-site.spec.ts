@@ -105,7 +105,10 @@ test.describe('blog accessibility', () => {
     await expect(figure).toContainText('different weights and decoding settings');
     for (const property of ['og:image:alt', 'twitter:image:alt']) {
       const alt = page.locator(`meta[property="${property}"], meta[name="${property}"]`);
-      await expect(alt).toHaveAttribute('content', /17\.35 s.*1\.72 s.*0\.455 s/);
+      await expect(alt).toHaveAttribute(
+        'content',
+        /How fast can Qwen4 find a one-line bug\?.*17\.35 s.*1\.72 s.*0\.455 s/,
+      );
     }
   });
 });
