@@ -91,9 +91,46 @@
 .spread article h2 { margin: 1.6em 0 .7em; font-size: clamp(1.85rem,3vw,2.5rem); }
 .spread article pre { white-space: pre-wrap; background: #11182b; color: #f6f4ff; }
 .spread article code::before, .spread article code::after { content: none; }
-.spread article [role="region"] > table td { min-width: 9rem; }
-.spread article :is(th,td) { color: var(--site-ink-sec); vertical-align: top; overflow-wrap: normal; }
+/* Let data use some of the outer margin, without widening the prose column. */
+@media (min-width: 1101px) {
+  .spread article > :is(figure, [role="region"]) { margin-right: -92px; }
+}
+.spread article :is(figure, input, summary, [role="region"]) { scroll-margin-top: 98px; }
+.spread article [role="region"] { margin-block: 20px; }
+.spread article table {
+  width: 100%;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.spread article :is(th,td) {
+  padding: 12px 14px 12px 0;
+  border-bottom: 1px solid var(--site-rule-soft);
+  color: var(--site-ink-sec);
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+.spread article th { color: var(--site-ink); font-weight: 600; }
+.spread article thead th { vertical-align: bottom; border-block: 1px solid var(--site-rule); }
+.spread article tbody tr:hover { background: var(--site-panel); }
 .spread article caption { text-align: left; font-size: 1rem; margin-bottom: 12px; color: var(--site-ink-mute); }
+.spread article > [role="region"] td { min-width: 9rem; }
+.spread article figure table { font-size: .93rem; }
+.spread article figure td { white-space: nowrap; }
+@media (max-width: 670px) {
+  .spread article table { font-size: .95rem; }
+  .spread article tr > th:first-child {
+    position: sticky;
+    left: 0;
+    min-width: 6.7rem;
+    max-width: 7rem;
+    background: var(--site-bg);
+    box-shadow: 1px 0 var(--site-rule);
+  }
+  .spread article tr > :not(:first-child) { padding-left: 12px; }
+}
 
 @media (max-width: 1100px) {
   .spread { grid-template-columns: 20% min(76%,680px); }
