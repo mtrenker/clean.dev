@@ -367,9 +367,11 @@ test.describe('public site semantic UX', () => {
     await expect(page).toHaveURL('/');
     expect(layers).toEqual([]);
     await expect(page.locator('#sky canvas')).toHaveCount(0);
-    const destination = await links.nth(1).getAttribute('href');
+    await expect(links.nth(1)).toHaveAccessibleName('Who runs the inn?');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(destination!);
+    await expect(page).toHaveURL('/#yamiat');
+    await expect(page.locator('#yamiat')).toBeFocused();
+    await expect(page.locator('#yamiat')).toBeInViewport();
   });
 
   test('the entrance hands off to the writing without WebGL', async ({ page }) => {
@@ -418,7 +420,10 @@ test.describe('public site semantic UX', () => {
     await page.goto('/');
     const trigger = page.getByRole('button', { name: /jump to/i });
     await trigger.click();
-    await page.getByRole('dialog').getByRole('combobox').fill('qwen');
+    const menu = page.getByRole('dialog');
+    await expect(menu.getByRole('option', { name: 'Yamiat' })).toHaveCount(1);
+    await expect(menu.locator('a[href="/workflow-simulator"]')).toHaveCount(0);
+    await menu.getByRole('combobox').fill('qwen');
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
     await page.keyboard.press('Control+k');
