@@ -1,24 +1,23 @@
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import {
-  formatRatio,
+  desktopRatio,
   formatSeconds,
-  SYSTEM_LABELS,
+  SCALE_SECONDS,
+  SYSTEMS,
   TASK_TIMINGS,
   type RequestTiming,
 } from './basalt-qwen4-timings';
 import { ScrollTable } from './scroll-table';
 import styles from './response-time-figure.module.css';
 
-const SCALE_SECONDS = 18;
-
-function Bar({ system, timing }: { system: keyof typeof SYSTEM_LABELS; timing: RequestTiming }) {
+function Bar({ label, timing }: { label: string; timing: RequestTiming }) {
   const { firstToken, total } = timing;
   // Scale with the measured values, not the rounded labels.
   const wait = (firstToken / total) * 100;
   const length = { '--elapsed': `${(total / SCALE_SECONDS) * 100}%` } as CSSProperties;
   return (
     <div className={styles.row}>
-      <span>{SYSTEM_LABELS[system].short}</span>
+      <span>{label}</span>
       <span className={styles.track} aria-hidden="true">
         <span className={styles.bar} style={length}>
           <span className={styles.wait} style={{ width: `${wait}%` }} />
@@ -52,7 +51,8 @@ function Scale() {
       </fieldset>
       <p className={styles.note}>
         <span className={styles.elapsed}>
-          Thinking off. Shorter is better. Every bar uses the same scale from zero.
+          All bars start at zero. Ratios compare only the two desktop runs: llama.cpp time
+          divided by Basalt time.
         </span>
         <span className={styles.share}>
           Each bar is one full request. The percentage shows the wait for the first token.
@@ -102,26 +102,26 @@ function DataTable() {
           <thead>
             <tr>
               <th scope="col">Task</th>
-              <th scope="col">llama.cpp total</th>
-              <th scope="col">
-                <span className="sr-only">llama.cpp </span>first token
-              </th>
-              <th scope="col">Basalt total</th>
-              <th scope="col">
-                <span className="sr-only">Basalt </span>first token
-              </th>
-              <th scope="col">Ratio</th>
+              {SYSTEMS.map(({ id, short }) => (
+                <Fragment key={id}>
+                  <th scope="col">{short} total</th>
+                  <th scope="col">{short} first token</th>
+                </Fragment>
+              ))}
+              <th scope="col">Desktop ratio<span className="sr-only">: llama.cpp over Basalt</span></th>
             </tr>
           </thead>
           <tbody>
             {TASK_TIMINGS.map((task) => (
               <tr key={task.id}>
                 <th scope="row">{task.label}</th>
-                <td>{formatSeconds(task.llamaCpp.total)}</td>
-                <td>{formatSeconds(task.llamaCpp.firstToken)}</td>
-                <td>{formatSeconds(task.basalt.total)}</td>
-                <td>{formatSeconds(task.basalt.firstToken)}</td>
-                <td>{formatRatio(task)}</td>
+                {SYSTEMS.map(({ id }) => (
+                  <Fragment key={id}>
+                    <td>{formatSeconds(task[id].total)}</td>
+                    <td>{formatSeconds(task[id].firstToken)}</td>
+                  </Fragment>
+                ))}
+                <td>{desktopRatio(task)}</td>
               </tr>
             ))}
           </tbody>
@@ -150,7 +150,7 @@ export function ResponseTimeFigure() {
           <path fill="var(--site-amber)" d="M5 4h6v2H9v2H7V6H5zm2 5h2v2H7z" />
           <path fill="var(--site-rust)" d="M5 14h2v-2h2v2h2v2H5z" />
         </svg>
-        Time to a complete answer, per task
+        Time to a complete answer, thinking off
       </figcaption>
       <Scale />
       <ol>
@@ -160,23 +160,27 @@ export function ResponseTimeFigure() {
               <strong>{task.label}</strong>
               <span>{task.detail}</span>
               <b className={styles.elapsed}>
-                <span className="sr-only">Ratio </span>
-                {formatRatio(task)}
+                <span className="sr-only">RTX 5090, llama.cpp time divided by Basalt time: </span>
+                {desktopRatio(task)}
               </b>
             </div>
-            <Bar system="llamaCpp" timing={task.llamaCpp} />
-            <Bar system="basalt" timing={task.basalt} />
+            {SYSTEMS.map(({ id, short }) => (
+              <Bar key={id} label={short} timing={task[id]} />
+            ))}
           </li>
         ))}
       </ol>
       <p className={styles.note}>
-        {SYSTEM_LABELS.llamaCpp.full} · {SYSTEM_LABELS.basalt.full}
+        {SYSTEMS.map(({ id, short, engine, hardware }) => (
+          <span key={id} className={styles.system}>
+            {short}: {engine} on the {hardware}
+          </span>
+        ))}
       </p>
       <p className={styles.note}>
         Each bar is the run with the median total time of three. Its striped part is that
-        request&apos;s own wait before the first streamed token, measured by the client. The ratio
-        divides llama.cpp&apos;s time by Basalt&apos;s. Whole systems compared: hardware, weights
-        and engine all differ.
+        request&apos;s own wait before the first streamed token, measured by the client. The desktop
+        runs use different weights and decoding settings.
       </p>
       <DataTable />
     </figure>

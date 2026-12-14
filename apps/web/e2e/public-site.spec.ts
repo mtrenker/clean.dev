@@ -96,12 +96,20 @@ test.describe('blog accessibility', () => {
     test.skip(!articleRoutes.includes('/blog/basalt-vs-framework-qwen4'), 'Article not present.');
     await page.goto('/blog/basalt-vs-framework-qwen4');
 
-    const figure = page.getByRole('figure', { name: /time to a complete answer, per task/i });
+    const figure = page.getByRole('figure', { name: /time to a complete answer, thinking off/i });
     await expect(figure).toBeVisible();
-    await expect(figure.getByRole('listitem').filter({ hasText: /llama\.cpp\s*[\d.]+ s/i })).toHaveCount(5);
-    await expect(figure).toContainText('17.4 s');
-    await expect(figure).toContainText('0.45 s');
-    await expect(figure).toContainText(/hardware, weights and engine all differ/i);
+    const repository = figure.getByRole('listitem').filter({ hasText: 'Repository question' });
+    await expect(repository).toContainText(/Framework\s*17\.35 s/);
+    await expect(repository).toContainText(/5090 cpp\s*1\.72 s/);
+    await expect(repository).toContainText(/5090 Basalt\s*0\.455 s/);
+    await expect(figure).toContainText('different weights and decoding settings');
+    for (const property of ['og:image:alt', 'twitter:image:alt']) {
+      const alt = page.locator(`meta[property="${property}"], meta[name="${property}"]`);
+      await expect(alt).toHaveAttribute(
+        'content',
+        /How fast can Qwen4 find a one-line bug\?.*17\.35 s.*1\.72 s.*0\.455 s/,
+      );
+    }
   });
 });
 
@@ -387,9 +395,9 @@ test.describe('public site semantic UX', () => {
     await page.setViewportSize({ width: 1100, height: 800 });
     await page.goto('/blog/basalt-vs-framework-qwen4');
     const contents = page.getByRole('navigation', { name: 'In this article' });
-    const section = contents.getByRole('link', { name: 'The two setups' });
+    const section = contents.getByRole('link', { name: 'Where the 17 seconds went' });
     await section.press('Enter');
-    const heading = page.getByRole('heading', { name: 'The two setups' });
+    const heading = page.getByRole('heading', { name: 'Where the 17 seconds went' });
     await expect(heading).toBeFocused();
     await expect(section).toHaveAttribute('aria-current', 'location');
     const masthead = await page.getByRole('banner').boundingBox();

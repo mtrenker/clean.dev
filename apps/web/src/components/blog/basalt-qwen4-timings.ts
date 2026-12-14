@@ -1,76 +1,72 @@
 /**
- * Measured timings for /blog/basalt-vs-framework-qwen4, thinking disabled.
- *
- * Source: the local `results/voyager-off-v2` and `results/basalt-off-v2` runs of
- * 11 December 2026 (not published). Each task ran three times per system. For
- * each task and system, `total` is the run with the median client-measured total
- * time, and `firstToken` is that same request's client-measured time to the first
- * streamed token. Independent medians are never subtracted from each other.
- *
- * `ratio` is median total (llama.cpp) divided by median total (Basalt).
+ * Qwen4-35B-A3B, thinking off. Framework and Basalt: 11 December 2026.
+ * Desktop llama.cpp: 14 December 2026. Each pair is from one of three
+ * requests, chosen by median client total, never by median first-token time.
+ * Keep the measured seconds for the bars and ratios; round only for display.
  */
+export const SYSTEMS = [
+  { id: 'framework', short: 'Framework', engine: 'llama.cpp', hardware: 'Ryzen AI Max+ 395' },
+  { id: 'cuda', short: '5090 cpp', engine: 'llama.cpp', hardware: 'RTX 5090' },
+  { id: 'basalt', short: '5090 Basalt', engine: 'Basalt', hardware: 'RTX 5090' },
+] as const;
+
+export const SCALE_SECONDS = 18;
+
 export interface RequestTiming {
   total: number;
   firstToken: number;
 }
 
-export interface TaskTiming {
+type TaskTiming = {
   id: string;
   label: string;
   detail: string;
-  llamaCpp: RequestTiming;
-  basalt: RequestTiming;
-}
-
-export const SYSTEM_LABELS = {
-  llamaCpp: { short: 'llama.cpp', full: 'llama.cpp on the Ryzen AI Max+ 395' },
-  basalt: { short: 'Basalt', full: 'Basalt on the RTX 5090' },
-} as const;
+} & Record<(typeof SYSTEMS)[number]['id'], RequestTiming>;
 
 export const TASK_TIMINGS: TaskTiming[] = [
   {
-    id: 'explanation',
-    label: 'Technical explanation',
-    detail: 'about 220 words of prose',
-    llamaCpp: { total: 6.8894, firstToken: 0.5550 },
-    basalt: { total: 0.8040, firstToken: 0.1591 },
+    id: 'repository',
+    label: 'Repository question',
+    detail: '13,885 tokens in',
+    framework: { total: 17.350547696987633, firstToken: 16.10364342298999 },
+    cuda: { total: 1.7178582310152706, firstToken: 1.5103592259983998 },
+    basalt: { total: 0.45466250999015756, firstToken: 0.39244749100180343 },
+  },
+  {
+    id: 'extraction',
+    label: 'JSON extraction',
+    detail: '24 tickets, 347 tokens in',
+    framework: { total: 8.826857200998347, firstToken: 0.5854627610096941 },
+    cuda: { total: 3.552366971009178, firstToken: 0.21286566701019183 },
+    basalt: { total: 0.41406461100268643, firstToken: 0.08735960999911185 },
   },
   {
     id: 'code-fix',
     label: 'Small code fix',
-    detail: '39-token JSON answer',
-    llamaCpp: { total: 1.3267, firstToken: 0.4987 },
-    basalt: { total: 0.1316, firstToken: 0.0886 },
-  },
-  {
-    id: 'extraction',
-    label: '24-record JSON extraction',
-    detail: '389-token answer',
-    llamaCpp: { total: 8.8269, firstToken: 0.5855 },
-    basalt: { total: 0.4141, firstToken: 0.0874 },
+    detail: 'Overlapping intervals',
+    framework: { total: 1.3266685600101482, firstToken: 0.49871846100722905 },
+    cuda: { total: 0.3779634520178661, firstToken: 0.15607805701438338 },
+    basalt: { total: 0.13155638999887742, firstToken: 0.08857248800632078 },
   },
   {
     id: 'tool-call',
     label: 'One tool call',
-    detail: 'about 65 tokens',
-    llamaCpp: { total: 1.9756, firstToken: 0.5308 },
-    basalt: { total: 0.2043, firstToken: 0.1017 },
+    detail: 'Request only, not executed',
+    framework: { total: 1.9756402989878552, firstToken: 0.5308013539906824 },
+    cuda: { total: 0.4752720730029978, firstToken: 0.18323669300298207 },
+    basalt: { total: 0.204307093998068, firstToken: 0.10168513300595805 },
   },
   {
-    id: 'repository',
-    label: 'Repository question',
-    detail: '13,885-token prompt, 37-token answer',
-    llamaCpp: { total: 17.3505, firstToken: 16.1036 },
-    basalt: { total: 0.4547, firstToken: 0.3924 },
+    id: 'explanation',
+    label: 'Technical explanation',
+    detail: '180 to 220 words requested',
+    framework: { total: 6.889448551999521, firstToken: 0.5550088430027245 },
+    cuda: { total: 1.7697536640043836, firstToken: 0.19948418097919784 },
+    basalt: { total: 0.8040188549930463, firstToken: 0.1590502960025333 },
   },
 ];
 
-/** The task the share card shows: the largest gap of the five. */
-export const SHARE_CARD_TASK = TASK_TIMINGS.find((task) => task.id === 'repository')!;
+export const formatSeconds = (seconds: number) => `${seconds.toFixed(seconds < 1 ? 3 : 2)} s`;
 
-/** Two significant figures below 10 s, one decimal above. */
-export const formatSeconds = (seconds: number): string => (
-  seconds >= 10 ? `${seconds.toFixed(1)} s` : `${seconds.toPrecision(2)} s`
-);
-
-export const formatRatio = (task: TaskTiming): string => `${Math.round(task.llamaCpp.total / task.basalt.total)}×`;
+export const desktopRatio = (task: TaskTiming) =>
+  `${(task.cuda.total / task.basalt.total).toFixed(1)}×`;
