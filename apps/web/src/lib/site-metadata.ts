@@ -30,7 +30,7 @@ const ROOT_SOCIAL_IMAGE: SocialImage = {
  */
 export const ARTICLE_SHARE_CARDS = {
   'basalt-vs-framework-qwen4': {
-    alt: 'Share card for a clean.dev article: the same Qwen4 model on two local setups. For one 13,885-token repository prompt, llama.cpp on a Ryzen AI Max+ 395 took 17.4 seconds to a complete answer and Basalt on an RTX 5090 took 0.45 seconds. Largest gap of five small tasks, median of three runs; hardware, weights and engine all differ.',
+    alt: 'Qwen4 on a 13,885-token repository prompt. Median time to the same 37-token answer over three runs with thinking off: llama.cpp on Ryzen AI Max+ 395, 17.35 s; llama.cpp on RTX 5090, 1.72 s; Basalt on RTX 5090, 0.455 s. The RTX 5090 runs use different weights and decoding settings.',
   },
 } satisfies Record<string, { alt: string }>;
 

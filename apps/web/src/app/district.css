@@ -119,16 +119,18 @@
 .spread article > [role="region"] td { min-width: 9rem; }
 .spread article figure table { font-size: .93rem; }
 .spread article figure td { white-space: nowrap; }
+/* Keep the task in view even when a wide table scrolls on a tablet. */
+.spread article tr > th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 6.7rem;
+  background: var(--site-bg);
+  box-shadow: 1px 0 var(--site-rule);
+}
+.spread article tr > :nth-child(2) { padding-left: 12px; }
 @media (max-width: 670px) {
   .spread article table { font-size: .95rem; }
-  .spread article tr > th:first-child {
-    position: sticky;
-    left: 0;
-    min-width: 6.7rem;
-    max-width: 7rem;
-    background: var(--site-bg);
-    box-shadow: 1px 0 var(--site-rule);
-  }
+  .spread article tr > th:first-child { max-width: 7rem; }
   .spread article tr > :not(:first-child) { padding-left: 12px; }
 }
 

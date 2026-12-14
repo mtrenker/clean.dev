@@ -1,5 +1,6 @@
 .figure {
-  --columns: 5.5rem minmax(0, 1fr) 4.1rem;
+  --columns: 7.7rem minmax(0, 1fr) 4.7rem;
+  position: relative;
   margin-block: 1.8em;
   border-block: 1px solid var(--site-rule);
   padding: 24px 0 10px;
@@ -15,6 +16,7 @@
   color: var(--site-ink);
 }
 .figure svg { flex: none; }
+.system { display: block; }
 .note {
   margin-top: 14px;
   font-size: .94rem;
@@ -79,7 +81,7 @@
   grid-template-columns: var(--columns);
   align-items: center;
   gap: 10px;
-  min-height: 25px;
+  min-height: 28px;
   font: var(--mono);
 }
 .axis {
@@ -98,6 +100,7 @@
   background: linear-gradient(to right, var(--site-rule) 1px, transparent 1px) var(--site-panel-alt);
   background-size: calc(100% / 3) 100%;
 }
+.figure:has([value="share"]:checked) .track { background-size: 25% 100%; }
 .bar { display: flex; width: var(--elapsed); height: 100%; overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .bar { transition: width 320ms ease-out; }
@@ -129,16 +132,17 @@
 }
 
 @media (max-width: 670px) {
-  .figure { --columns: 4.7rem minmax(0, 1fr) 3.4rem; }
+  .figure { --columns: 6.8rem minmax(0, 1fr) 3.9rem; }
   .task { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; }
   .task > span { grid-row: 2; grid-column: 1/-1; }
-  .row, .axis { gap: 7px; font-size: .82rem; }
+  .row, .axis { gap: 6px; font-size: .8rem; }
   .axis { font-size: .76rem; }
   .key { font-size: .875rem; gap: 4px 12px; }
   .track { height: 13px; }
 }
 @media (max-width: 365px) {
-  .share .ticks span:nth-child(even) { visibility: hidden; }
+  .row, .axis { gap: 4px; }
+  .ticks span:not(:first-child, :last-child) { visibility: hidden; }
 }
 @media (forced-colors: active) {
   .mode label:has(:focus-visible) { outline-color: Highlight; }

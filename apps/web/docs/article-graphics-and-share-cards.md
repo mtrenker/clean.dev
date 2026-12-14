@@ -1,6 +1,23 @@
 # Article graphics and share cards
 
-Status: accepted by Martin on 11 December 2026 after the preview checkpoint. Not deployed yet.
+## Skyline revision (#162)
+
+The Qwen4 article now compares three setups on two machines. Keep the original URL and publication
+date. Mark the 14 December revision with `updated`. The Framework configuration names a Q6_K file,
+but its origin is unverified.
+
+- Use the median-total request and its own first-token wait for each task and setup. Show elapsed
+  time on a common 0–18 s scale, or normalize each bar to show the fraction spent waiting.
+- The chart ratios divide llama.cpp time by Basalt time **on the RTX 5090**. Do not use the
+  Framework as the numerator. The desktop runs differ in weights and decoding settings.
+- Both the table and the card use the same measured seconds as the bars. Display three decimal
+  places below a second, two otherwise. The card shows the same repository answer on all three
+  setups. The root card and the social image contract below are unchanged.
+
+## Original two-setup design (historical)
+
+Accepted on 11 December 2026. The Skyline revision above supersedes the earlier presentation and
+attribution where they differ.
 First use: `/blog/basalt-vs-framework-qwen4`. Extends section 7 and 10.6 of
 [search-social-presentation-spec.md](search-social-presentation-spec.md); everything not named
 here keeps that spec.
