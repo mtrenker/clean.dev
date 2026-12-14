@@ -5,6 +5,7 @@
 }
 .tale {
   margin: 28px 0 0;
+  scroll-margin-top: 98px;
   border-top: 1px solid var(--site-rule);
   padding-top: 18px;
 }
@@ -70,7 +71,6 @@
 
 .sheet {
   grid-column: 1/-1;
-  scroll-margin-block: 160px 18px;
   display: grid;
   grid-template-columns: 42% minmax(0, 1fr);
   column-gap: 5%;
