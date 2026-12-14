@@ -86,8 +86,12 @@ function JumpMenu({ links, locale }: { links: Destination[]; locale: Locale }) {
                   return;
                 }
                 if (!matches.length) return;
-                if (event.key === 'Enter')
+                if (event.key === 'Enter') {
+                  // Closing the dialog restores focus to its trigger. Don't activate it again in Firefox.
+                  event.preventDefault();
                   dialog.current?.querySelector<HTMLAnchorElement>(`#destination-${index}`)?.click();
+                  return;
+                }
                 if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
                 event.preventDefault();
                 const next = (index + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length;
