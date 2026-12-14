@@ -4,6 +4,8 @@ import { projects } from '@/app/projects';
 import { formatMonthPeriod, isDouglasProject } from '@/app/work/douglas-case';
 import type { Locale } from '@/lib/locale';
 import { getSocialProfiles } from '@/lib/social-profiles';
+import { InnkeeperSketch } from './innkeeper-sketch';
+import { innkeeperCopy } from './innkeeper-copy';
 import { stories } from './personal-copy';
 import styles from './personal.module.css';
 
@@ -119,11 +121,11 @@ export function PersonalStories({ intl, locale }: { intl: IntlShape; locale: Loc
           unoptimized
           alt={copy.art}
         />
-        <div className={styles.personal}>
+        <InnkeeperSketch copy={innkeeperCopy[locale]}>
           <p className={styles.eyebrow}>{copy.project}</p>
           <h2>Yamiat</h2>
           {paragraphs(copy.yamiat)}
-        </div>
+        </InnkeeperSketch>
       </section>
     </>
   );
