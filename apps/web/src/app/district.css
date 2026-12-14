@@ -51,8 +51,6 @@
 .writing-entry span { color: var(--site-rust); }
 .writing-entry span::after { content: ' →'; }
 
-.district #how-i-help { margin-top: 40px; }
-.district #how-i-help a { font: var(--mono); color: var(--site-rust); }
 @media (max-width: 680px) {
   .writing-entry { grid-template-columns: 64% 34%; gap: 8px 2%; padding: 24px 0; }
   .writing-entry img { grid-area: 1/2; }

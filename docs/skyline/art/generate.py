@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import motifs
+import personal
 import pixels
 from sky import Sky
 
@@ -12,6 +13,7 @@ def main():
     output.mkdir(exist_ok=True)
     pixels.city(output)
     pixels.district(output)
+    personal.draw(output)
     for name, paint in (("medusa", motifs.medusa), ("mono", motifs.mono), ("twins", motifs.twins)):
         print(f"Painting {name}...", flush=True)
         sky = Sky(output, name)
