@@ -22,6 +22,7 @@ export const cvRecommendation = {
 export const engineeringRecommendations: Recommendation[] = [
   {
     author: 'Johannes',
+    role: 'Software & DevOps Engineer, Douglas',
     sourceUrl,
     excerpt: 'He helped me see that some conventions are useful, while others can quietly slow a team down.',
   },
