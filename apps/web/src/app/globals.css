@@ -288,17 +288,19 @@
     --print-rust: #a8472a;
   }
 
-  /* Keep the three lab entries together without reducing readable type sizes. */
+  /* The personal systems have a sheet of their own, with room for larger type. */
   [data-print-lab] article {
-    padding-block: 2mm;
+    padding-block: 6mm;
   }
 
-  [data-print-lab] article section {
-    margin-top: 1mm;
+  [data-print-lab] article h3 {
+    font-size: 13pt;
   }
 
-  [data-print-lab] ul {
-    margin-top: 0.7mm;
+  [data-print-lab] article li {
+    font-size: 9.5pt;
+    line-height: 1.45;
+    margin-top: 1.6mm;
   }
 
   [data-print-document] p,

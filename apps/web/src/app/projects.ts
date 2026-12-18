@@ -25,6 +25,40 @@ export interface Project {
   spotlight?: boolean;
 }
 
+// The timeline lists these by role. The case study and CV select them by name.
+export const douglasHighlights = {
+  en: {
+    lead: {
+      checkout: 'I led the move from Angular to React. Our team shipped the new CRM integration in under a year.',
+      recovery: 'If the app failed to load after an update, cashiers could use a reload button I added instead of restarting the till. Together with automated checkout tests, that gave us the confidence to deploy during business hours.',
+      mentoring: 'I onboarded new developers and started regular sessions where we taught each other skills such as prototyping in Figma and building APIs in C#.',
+      links: 'I helped the team separate link editing from redirects so only the redirects had to scale with campaign traffic. We had a working version in days and went live about three months after the request.',
+    },
+    architect: {
+      api: 'I designed the shared C#/.NET API so teams could maintain CRM rules in one place. Our team shipped REST and tried GraphQL outside production.',
+      configuration: 'I moved configuration out of the application code so changes no longer required a release.',
+      backend: 'I also maintained the existing TypeScript backend built with Node.js, NestJS and Express.',
+      tools: 'I introduced a CLI for developers and coding agents. It shared TypeScript clients for Jira, Confluence and Azure DevOps with our team site.',
+      dashboard: 'We brought pull requests and their tickets together on one dashboard and refined it in team retrospectives.',
+    },
+  },
+  de: {
+    lead: {
+      checkout: 'Ich habe den Wechsel von Angular zu React geleitet. Unser Team hat die neue CRM-Integration in weniger als einem Jahr ausgeliefert.',
+      recovery: 'Ich habe einen Button eingebaut, mit dem das Kassenpersonal die Anwendung bei Ladeproblemen nach einem Update neu laden konnte, ohne die Kasse neu zu starten. Zusammen mit automatisierten Tests gab uns das die Sicherheit, Updates auch während der Öffnungszeiten einzuspielen.',
+      mentoring: 'Ich habe neue Kollegen eingearbeitet und regelmäßige Treffen angestoßen, bei denen wir voneinander lernten, vom Prototyping in Figma bis zur API-Entwicklung mit C#.',
+      links: 'Wir haben den Editor für Kurzlinks von den Weiterleitungen getrennt. So konnten wir bei Kampagnen nur die Weiterleitungen skalieren. Die erste Version lief nach wenigen Tagen. Rund drei Monate nach der Anfrage gingen wir damit in Produktion.',
+    },
+    architect: {
+      api: 'Ich habe die gemeinsame C#/.NET-API entworfen, damit die Teams CRM-Regeln zentral pflegen konnten. Wir nutzten REST produktiv. GraphQL blieb ein Experiment.',
+      configuration: 'Ich habe die Konfiguration aus dem Anwendungscode herausgelöst. Änderungen waren damit ohne neues Release möglich.',
+      backend: 'Außerdem habe ich das bestehende TypeScript-Backend mit Node.js, NestJS und Express weiterentwickelt und gewartet.',
+      tools: 'Ich habe eine CLI für Entwickler und Coding-Agents eingeführt. Sie nutzte dieselben TypeScript-Clients für Jira, Confluence und Azure DevOps wie unsere Teamseite.',
+      dashboard: 'Wir haben Pull Requests und die zugehörigen Tickets in einem Dashboard zusammengeführt und es in den Retrospektiven gemeinsam verbessert.',
+    },
+  },
+};
+
 export const projects: Project[] = [
   {
     id: '1',
@@ -561,17 +595,17 @@ export const projects: Project[] = [
       de: 'Technischer Leiter',
     },
     description: {
-      en: 'Led a three-person team building a data-heavy internal web app in TypeScript and React, with a strong focus on mentoring two junior developers.',
-      de: 'Leitung eines dreiköpfigen Teams beim Bau einer datenintensiven internen Web-App in TypeScript und React, mit starkem Fokus auf die Betreuung zweier Junior-Entwickler.',
+      en: 'Led a team of three building a data-intensive application in React and TypeScript.',
+      de: 'Dreiköpfiges Team bei der Entwicklung einer datenintensiven Web-App mit React und TypeScript geleitet.',
     },
     city: 'Munich',
     highlights: {
       en: [
-        'daily pair-programming with two juniors, both grew into independent contributors within weeks',
+        'mentored two junior developers through daily pair programming',
         'tracked down and resolved chronic render-cycle bottlenecks, reducing page interaction delays'
       ],
       de: [
-        'tägliches Pair-Programming mit zwei Junioren, beide wurden innerhalb weniger Wochen zu selbstständigen Entwicklern',
+        'zwei Juniorentwickler im täglichen Pair-Programming begleitet',
         'chronische Render-Zyklen-Engpässe identifiziert und beseitigt, Seiteninteraktionen reagierten schneller'
       ],
     },
@@ -596,22 +630,20 @@ export const projects: Project[] = [
       de: 'Lösungsarchitekt',
     },
     description: {
-      en: 'Managed the handover of a Next.js platform from an external agency to a newly formed in-house team, audited the codebase, merged two products, and got the team up to speed.',
-      de: 'Steuerung der Übergabe einer Next.js-Plattform von einer externen Agentur an ein neu gebildetes internes Team, Codebase-Audit, Zusammenführung zweier Produkte und schnelles Onboarding des Teams.',
+      en: 'Led the handover of a Next.js platform from an agency to a new in-house team.',
+      de: 'Übergabe einer Next.js-Plattform von einer Agentur an ein neues internes Team geleitet.',
     },
     city: 'Berlin',
     highlights: {
       en: [
-        'audited the codebase and improved quality across the stack: Next.js, TypeScript, GraphQL, Apollo, Cypress, Storybook, Tailwind',
-        'consolidated two separate web products into a single codebase without disrupting active development',
-        'onboarded four new hires in parallel while keeping delivery on track',
-        'introduced lightweight agile practices that the team adopted'
+        'audited the codebase and merged two products while development continued',
+        'onboarded four new hires during the handover',
+        'worked with a colleague I mentored on a visual editor for product and marketing pages'
       ],
       de: [
-        'Codebase geprüft und Qualität über den Stack verbessert: Next.js, TypeScript, GraphQL, Apollo, Cypress, Storybook, Tailwind',
-        'zwei separate Webprodukte ohne Unterbrechung der laufenden Entwicklung zu einer gemeinsamen Codebasis zusammengeführt',
-        'vier neue Mitarbeiter parallel eingearbeitet und Lieferung trotzdem im Zeitplan gehalten',
-        'schlanke agile Praktiken eingeführt, die das Team übernommen hat'
+        'Codebasis geprüft und zwei Produkte bei laufender Entwicklung zusammengeführt',
+        'während der Übergabe vier neue Kollegen eingearbeitet',
+        'mit einem Kollegen an einem visuellen Editor gearbeitet und ihn dabei als Mentor begleitet'
       ],
     },
     technologies: [
@@ -641,27 +673,13 @@ export const projects: Project[] = [
       de: 'Technischer Leiter',
     },
     description: {
-      en: 'Engaged as React expert to modernise the POS software used in more than 1,200 Douglas stores across 14 European countries. Led the transition from a legacy Angular implementation to a maintainable React architecture and shipped the business-critical CRM integration in under a year.',
-      de: 'Als React-Experte engagiert, um die POS-Software in über 1.200 Douglas-Filialen in 14 europäischen Ländern zu modernisieren. Leitung der Ablösung einer Legacy-Angular-Implementierung durch eine wartbare React-Architektur – die geschäftskritische CRM-Integration ging in unter einem Jahr live.',
+      en: 'I joined as a React expert to modernise the checkout software used in more than 1,200 stores across 14 countries.',
+      de: 'Als React-Experte bin ich ins Team gekommen, um die Kassensoftware für über 1.200 Filialen in 14 Ländern zu modernisieren.',
     },
     city: 'Düsseldorf',
     highlights: {
-      en: [
-        'rewrote the CRM/POS integration in under a year with clearer architecture, more test coverage, and updated documentation',
-        'software runs on every cash register in more than 1,200 stores across 14 European countries',
-        'moved from after-hours deployment windows toward safer deployments during business hours through better error handling, observability, and recovery paths',
-        'onboarded 1 senior and 2 junior developers; all productive contributors within weeks',
-        'introduced "Full Stack Fridays", team-driven learning sessions covering Figma prototyping, GraphQL, C#/.NET, and more',
-        'built an in-house shortlink and QR service in Next.js + .NET in weeks, from request to production, replacing a third-party SaaS that no longer met business needs',
-      ],
-      de: [
-        'Neuentwicklung der CRM/POS-Integration in unter einem Jahr mit klarerer Architektur, mehr Testabdeckung und aktualisierter Dokumentation',
-        'Software läuft auf jedem Kassenterminal in über 1.200 Filialen in 14 europäischen Ländern',
-        'von After-Hours-Deploymentfenstern zu sichereren Deployments im laufenden Betrieb durch bessere Fehlerbehandlung, Observability und klare Recovery-Pfade',
-        '1 Senior und 2 Junior-Entwickler eingearbeitet, alle innerhalb weniger Wochen produktive Beitragende',
-        '"Full Stack Fridays" eingeführt, teamgetriebene Lernsessions zu Figma, GraphQL, C#/.NET und mehr',
-        'Inhouse-Shortlink- und QR-Service in Next.js + .NET in wenigen Wochen von Anfrage bis Produktion gebaut, als Ersatz für einen Drittanbieter-SaaS, der die fachlichen Anforderungen nicht mehr erfüllte',
-      ],
+      en: Object.values(douglasHighlights.en.lead),
+      de: Object.values(douglasHighlights.de.lead),
     },
     technologies: [
       'react',
@@ -696,31 +714,13 @@ export const projects: Project[] = [
       de: 'Lösungsarchitekt',
     },
     description: {
-      en: 'Contract extended with broader scope across the CRM backend landscape. Extended the existing production TypeScript/Node.js API built with NestJS and Express, designed and shipped a unified C#/.NET API (REST + GraphQL), and introduced governed AI tooling for daily delivery work.',
-      de: 'Vertragsverlängerung mit erweitertem Scope in der CRM-Backend-Landschaft. Weiterentwicklung der bestehenden produktiven TypeScript-/Node.js-API mit NestJS und Express, Konzeption und Umsetzung einer einheitlichen C#/.NET-API (REST + GraphQL) sowie Einführung von KI-Tooling mit klaren Leitplanken für die tägliche Arbeit.',
+      en: 'Several frontends needed the same business rules. I designed a shared CRM API so teams could implement those rules in one place.',
+      de: 'Mehrere Frontends brauchten dieselben Geschäftsregeln. Ich habe eine gemeinsame CRM-API entworfen, damit die Teams diese Regeln an einer Stelle umsetzen konnten.',
     },
     city: 'Düsseldorf',
     highlights: {
-      en: [
-        'designed a unified CRM API (REST + GraphQL), ending business logic duplicated across multiple frontends',
-        'developed and maintained a production CRM backend in TypeScript/Node.js with NestJS and Express, covering API endpoints, configuration, and external service integrations',
-        'extended the solution into C#/.NET and personally designed and shipped the unified API, applying architecture patterns across stacks and using AI tooling as part of a reviewable engineering workflow',
-        'replaced static code-level tenant configuration with dynamic runtime config served by the API — config changes no longer require a release',
-        'built a Node.js/TypeScript agent CLI giving AI agents governed access to Jira, Confluence, Azure DevOps, and internal tooling, with human review of all output',
-        'developed an internal delivery platform that grew from a team page into a blog, planning, and configuration hub',
-        'supported the team\'s migration to an improved Jira workflow',
-        'identity and access management throughout: Entra ID, OAuth flows, API permissions, group management',
-      ],
-      de: [
-        'einheitliche CRM-API (REST + GraphQL) konzipiert – Schluss mit duplizierter Businesslogik in mehreren Frontends',
-        'produktives CRM-Backend in TypeScript/Node.js mit NestJS und Express weiterentwickelt und gewartet, darunter API-Endpunkte, Konfiguration und externe Service-Integrationen',
-        'die Lösung auf C#/.NET erweitert und die einheitliche API persönlich konzipiert und umgesetzt; dabei Architekturprinzipien stackübergreifend angewandt und KI-Tooling als Teil eines überprüfbaren Engineering-Workflows eingesetzt',
-        'statische Mandantenkonfiguration im Code durch dynamische Runtime-Konfiguration über die API ersetzt – Konfigurationsänderungen brauchen kein Release mehr',
-        'Node.js-/TypeScript-Agent-CLI gebaut, das KI-Agenten kontrollierten Zugriff auf Jira, Confluence, Azure DevOps und interne Tools gibt – mit menschlichem Review aller Ergebnisse',
-        'interne Delivery-Plattform entwickelt, die von einer Teamseite zu Blog-, Planungs- und Konfigurations-Hub gewachsen ist',
-        'Team bei der Migration auf einen verbesserten Jira-Workflow unterstützt',
-        'durchgängig Identity & Access Management: Entra ID, OAuth-Flows, API-Berechtigungen, Gruppenverwaltung',
-      ],
+      en: Object.values(douglasHighlights.en.architect),
+      de: Object.values(douglasHighlights.de.architect),
     },
     technologies: [
       'dotnet',

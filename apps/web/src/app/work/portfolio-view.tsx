@@ -1,16 +1,17 @@
-'use client';
-
 import Image from 'next/image';
-import React, { useState } from 'react';
-import { createIntl } from 'react-intl';
-import { ButtonLink, Card, DefinitionList, Eyebrow, SectionHeader, SiteContainer, SiteSection, SiteShell, Tag } from '@/components/site/public-design';
+import { createIntl, type IntlShape } from 'react-intl';
 import { getConsultingAvailability } from '@/lib/availability';
-import { type Locale } from '@/lib/locale';
+import type { Locale } from '@/lib/locale';
+import { CONTACT_EMAIL } from '@/lib/site-metadata';
 import { labItems } from '../lab';
-import { type Project } from '../projects';
+import type { Project } from '../projects';
 import { buildDouglasWorkCase, type DouglasWorkCase, formatMonthPeriod } from './douglas-case';
-import { buildFeaturedProjectCases, type CaseEvidence, type FeaturedProjectCase } from './featured-cases';
-import { recentTechnologies } from './print-cv-data';
+import { buildFeaturedProjectCases } from './featured-cases';
+import { PrintCvButton } from './print-cv-button';
+import { cvRecommendation, engineeringRecommendations, type Recommendation } from './recommendation';
+import { formatTechnologies } from './technology-names';
+import '../district.css';
+import './portfolio.css';
 
 interface PortfolioViewProps {
   projects: Project[];
@@ -18,368 +19,156 @@ interface PortfolioViewProps {
   messages: Record<string, string>;
 }
 
-const msg = (intl: ReturnType<typeof createIntl>, id: string) => intl.formatMessage({ id });
-const getYear = (date: string) => new Date(`${date}-01T00:00:00Z`).getUTCFullYear();
-const formatDateRange = (startDate: string, endDate: string, compact = false) => {
-  const startYear = getYear(startDate);
-  const endYear = getYear(endDate);
-  if (startYear === endYear) return `${startYear}`;
-  return compact ? `${startYear}-${String(endYear).slice(2)}` : `${startYear} - ${endYear}`;
-};
-const formatYearRange = (project: Project, compact = false) => formatDateRange(project.startDate, project.endDate, compact);
-const projectName = (project: Project, lang: Locale) => project.company ?? project.industry?.[lang] ?? project.id;
-const cityName = (city: string, lang: Locale) => (lang === 'de' && city === 'Munich' ? 'München' : city);
-
-const CaseOutcomeList = ({ outcomes }: { outcomes: string[] }) => (
-  <ul className="mt-4 space-y-2">
-    {outcomes.map((outcome) => (
-      <li key={outcome} className="grid grid-cols-[1rem_1fr] gap-2 text-sm leading-6 text-[var(--site-ink-sec)]">
-        <span className="font-mono text-[var(--site-green)]">+</span>
-        <span>{outcome}</span>
-      </li>
-    ))}
-  </ul>
+const Highlights = ({ items }: { items: string[] }) => items.length === 0 ? null : (
+  <ul>{items.map(item => <li key={item}>{item}</li>)}</ul>
 );
 
-const CaseEvidenceList = ({ evidence, intl }: { evidence: CaseEvidence[]; intl: ReturnType<typeof createIntl> }) => (
-  <ul className="mt-4 space-y-3">
-    {evidence.map((item) => (
-      <li key={item.text} className="text-sm leading-6 text-[var(--site-ink-sec)]">
-        <Tag tone={item.kind === 'measured' ? 'green' : 'amber'}>
-          {msg(intl, item.kind === 'measured' ? 'work.case.measured' : 'work.case.observed')}
-        </Tag>
-        <p className="mt-2">{item.text}</p>
-      </li>
-    ))}
-  </ul>
-);
-
-const FeaturedProjectCaseCard = ({ workCase, intl, lang }: { workCase: FeaturedProjectCase; intl: ReturnType<typeof createIntl>; lang: Locale }) => (
-  <Card as="article" className="scroll-mt-24 p-6 transition hover:border-[var(--site-rust)]">
-    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--site-rule)] pb-4">
-      <div>
-        <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-rust)]">{workCase.role}</p>
-        <h3 className="mt-2 text-3xl font-medium tracking-[-0.03em] text-[var(--site-ink)]">{workCase.company}</h3>
-      </div>
-      <Tag tone="amber">{formatMonthPeriod(workCase.startDate, workCase.endDate, lang)}</Tag>
-    </div>
-
-    <div className="mt-6 grid gap-6 md:grid-cols-2">
-      <section>
-        <h4 className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{msg(intl, 'work.case.situation')}</h4>
-        <p className="mt-3 leading-7 text-[var(--site-ink-sec)]">{workCase.situation}</p>
-      </section>
-      <section>
-        <h4 className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{msg(intl, 'work.case.mandate')}</h4>
-        <p className="mt-3 leading-7 text-[var(--site-ink-sec)]">{workCase.mandate}</p>
-      </section>
-    </div>
-
-    <div className="mt-7 grid gap-6 border-t border-[var(--site-rule)] pt-6 md:grid-cols-2">
-      <section>
-        <h4 className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{msg(intl, 'work.case.personalOwnership')}</h4>
-        <CaseOutcomeList outcomes={workCase.personalOwnership} />
-      </section>
-      <section>
-        <h4 className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{msg(intl, 'work.case.outcomes')}</h4>
-        <CaseEvidenceList evidence={workCase.outcomes} intl={intl} />
-      </section>
-      <section>
-        <h4 className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{msg(intl, 'work.case.teamContribution')}</h4>
-        <CaseOutcomeList outcomes={workCase.teamContribution} />
-      </section>
-      <aside>
-        <DefinitionList items={[
-          { label: msg(intl, 'work.project.context'), value: `${cityName(workCase.city, lang)} / ${workCase.industry}` },
-          { label: msg(intl, 'work.project.period'), value: formatMonthPeriod(workCase.startDate, workCase.endDate, lang) },
-        ]} />
-        <p className="mt-5 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{msg(intl, 'work.projects.technologies')}</p>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {workCase.technologies.map((technology) => (
-            <span key={technology} className="rounded-[2px] border border-[var(--site-rule)] px-2 py-1 font-mono text-xs text-[var(--site-ink-mute)]">{technology}</span>
-          ))}
-        </div>
-      </aside>
-    </div>
-  </Card>
-);
-
-const DouglasCaseCard = ({ workCase, intl, lang }: { workCase: DouglasWorkCase; intl: ReturnType<typeof createIntl>; lang: Locale }) => (
-  <article id={workCase.id} className="scroll-mt-24 rounded-[6px] border border-[var(--site-rule)] bg-[var(--site-panel)] p-6 transition hover:border-[var(--site-rust)] lg:col-span-2">
-    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--site-rule)] pb-4">
-      <div>
-        <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-rust)]">{workCase.role}</p>
-        <h3 className="mt-2 text-3xl font-medium tracking-[-0.03em] text-[var(--site-ink)]">{workCase.company}</h3>
-      </div>
-      <span className="rounded-[2px] border border-[var(--site-rust-soft)] px-2 py-1 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-rust)]">
-        {formatMonthPeriod(workCase.startDate, workCase.endDate, lang)}
-      </span>
-    </div>
-
-    <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(15rem,0.5fr)]">
-      <div>
-        <h4 className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">
-          {msg(intl, 'work.case.mandate')}
-        </h4>
-        <p className="mt-3 max-w-4xl leading-7 text-[var(--site-ink-sec)]">{workCase.mandate}</p>
-      </div>
-      <aside className="border-t border-dashed border-[var(--site-rule)] pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-        <DefinitionList items={[
-          { label: msg(intl, 'work.project.context'), value: `${cityName(workCase.city, lang)} / ${workCase.industry}` },
-          { label: msg(intl, 'work.project.period'), value: formatMonthPeriod(workCase.startDate, workCase.endDate, lang) },
-        ]} />
-      </aside>
-    </div>
-
-    <section aria-labelledby="douglas-progression-heading" className="mt-7 border-t border-[var(--site-rule)] pt-6">
-      <h4 id="douglas-progression-heading" className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">
-        {msg(intl, 'work.case.progression')}
-      </h4>
-      <ol className="mt-4 grid overflow-hidden rounded-[4px] border border-[var(--site-rule)] md:grid-cols-3 md:divide-x md:divide-[var(--site-rule)]">
-        {workCase.progression.map((step) => (
-          <li key={step.number} className="border-t border-[var(--site-rule)] p-5 first:border-t-0 md:border-t-0">
-            <p className="font-mono text-2xl text-[var(--site-rust)]">{step.number}</p>
-            <h5 className="mt-3 text-lg font-semibold text-[var(--site-ink)]">{step.role}</h5>
-            <p className="mt-2 text-sm leading-6 text-[var(--site-ink-sec)]">{step.body}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-
-    <section aria-labelledby="douglas-decision-heading" className="mt-7 border-t border-[var(--site-rule)] pt-6">
-      <h4 id="douglas-decision-heading" className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">
-        {workCase.decision.heading}
-      </h4>
-      <p className="mt-3 max-w-4xl leading-7 text-[var(--site-ink-sec)]">{workCase.decision.body}</p>
-    </section>
-
-    <section className="mt-7 border-t border-[var(--site-rule)] pt-6">
-      <h4 className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">
-        {msg(intl, 'work.case.outcomes')}
-      </h4>
-      <CaseEvidenceList evidence={workCase.outcomes} intl={intl} />
-    </section>
-
-    <div className="mt-7 grid gap-6 border-t border-[var(--site-rule)] pt-6 lg:grid-cols-[1fr_1fr_0.7fr]">
-      <section>
-        <h4 className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">
-          {msg(intl, 'work.case.personalOwnership')}
-        </h4>
-        <CaseOutcomeList outcomes={workCase.personalOwnership} />
-      </section>
-      <section>
-        <h4 className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">
-          {msg(intl, 'work.case.teamContribution')}
-        </h4>
-        <CaseOutcomeList outcomes={workCase.teamContribution} />
-      </section>
-      <aside className="border-t border-dashed border-[var(--site-rule)] pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-        <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">
-          {msg(intl, 'work.projects.technologies')}
-        </p>
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {workCase.technologies.map((technology) => (
-            <span key={technology} className="rounded-[2px] border border-[var(--site-rule)] px-2 py-1 font-mono text-xs text-[var(--site-ink-mute)]">
-              {technology}
-            </span>
-          ))}
-        </div>
-      </aside>
-    </div>
-  </article>
-);
-
-const TimelineEntry = ({ project, lang }: { project: Project; lang: Locale }) => (
-  <li className="grid gap-2 border-t border-[var(--site-rule)] px-5 py-4 first:border-t-0 md:grid-cols-[8rem_14rem_13rem_1fr] md:items-start md:gap-4">
-    <time className="font-mono text-xs tracking-[0.04em] text-[var(--site-ink-mute)]" dateTime={`${getYear(project.startDate)}`}>
-      {formatYearRange(project, true)}
-    </time>
-    <span className="font-mono text-sm font-semibold text-[var(--site-ink)]">{projectName(project, lang)}</span>
-    <span className="font-mono text-xs text-[var(--site-rust)]">{project.title[lang]}</span>
-    <span className="text-sm leading-6 text-[var(--site-ink-sec)]">{project.description[lang]}</span>
-  </li>
-);
-
-export const PortfolioView: React.FC<PortfolioViewProps> = ({ projects, locale, messages }) => {
-  const lang = locale;
-  const intl = createIntl({ locale, messages });
-  const [timelineExpanded, setTimelineExpanded] = useState(false);
-
-  const sortedProjects = [...projects].sort((a, b) => b.startDate.localeCompare(a.startDate));
-  const douglasCase = buildDouglasWorkCase(projects, lang);
-  const featuredProjectCases = buildFeaturedProjectCases(projects, lang);
-  const timelineProjects = timelineExpanded ? sortedProjects : sortedProjects.slice(0, 10);
-  const availability = getConsultingAvailability(locale);
-  const coreTechnologies = recentTechnologies(projects, 9);
-
+function TeamQuote({ quote }: { quote: Recommendation }) {
   return (
-    <SiteShell className="print:hidden">
-      <SiteSection className="py-10 md:py-14">
-        <SiteContainer>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12">
-            <div>
-              <Eyebrow>{msg(intl, 'work.hero.label')} / {msg(intl, 'work.experience')}</Eyebrow>
-              <h1 className="mt-6 max-w-5xl text-[clamp(2.8rem,6.5vw,5.6rem)] font-medium leading-[0.95] tracking-[-0.055em] text-[var(--site-ink)]">
-                {msg(intl, 'work.hero.heading')}
-              </h1>
-              <p className="mt-6 max-w-3xl text-lg leading-8 text-[var(--site-ink-sec)] md:text-xl">
-                {msg(intl, 'work.hero.lead')}
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <ButtonLink href="/contact">{msg(intl, 'work.cta.button')}</ButtonLink>
-                <ButtonLink
-                  ariaLabel={msg(intl, 'work.hero.downloadAria')}
-                  href={`/work/dossier?locale=${locale}`}
-                  variant="secondary"
-                >
-                  {msg(intl, 'work.hero.download')}
-                </ButtonLink>
-              </div>
-              <Card className="mt-7 grid gap-5 p-5 md:grid-cols-2">
-                <div>
-                  <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">
-                    <span className="inline-block h-2 w-2 rounded-full bg-[var(--site-green)]" aria-hidden />
-                    {availability.label}
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-[var(--site-ink)]">{availability.dossierSummary}</p>
-                </div>
-                <div className="border-t border-dashed border-[var(--site-rule)] pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
-                  <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{msg(intl, 'work.focus.heading')}</p>
-                  <p className="mt-2 text-sm leading-6 text-[var(--site-ink)]">{msg(intl, 'work.hero.projectTypes')}</p>
-                </div>
-              </Card>
-            </div>
-
-            <Card className="p-5">
-              <div className="flex items-center gap-4 lg:block">
-                <Image src="/me.png" alt={msg(intl, 'work.img.alt')} width={641} height={641} className="h-24 w-24 rounded-[4px] border border-[var(--site-rule)] object-cover object-[50%_24%] grayscale-[10%] lg:h-64 lg:w-full" priority />
-                <div className="lg:mt-4">
-                  <p className="text-2xl font-medium tracking-[-0.02em] text-[var(--site-ink)]">Martin Trenker</p>
-                  <p className="mt-1 font-mono text-xs leading-6 text-[var(--site-rust)]">{msg(intl, 'work.subtitle')}</p>
-                </div>
-              </div>
-              <div className="mt-5 border-t border-dashed border-[var(--site-rule)] pt-4">
-                <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{msg(intl, 'work.profile.origin.label')}</p>
-                <p className="mt-2 text-sm leading-6 text-[var(--site-ink-sec)]">{msg(intl, 'work.profile.origin')}</p>
-              </div>
-              <div className="mt-5 border-t border-dashed border-[var(--site-rule)] pt-4">
-                <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{msg(intl, 'work.hero.coreStack')}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {coreTechnologies.map((technology) => (
-                    <span key={technology} className="rounded-[2px] border border-[var(--site-rule)] px-2 py-1 font-mono text-xs text-[var(--site-ink-mute)]">{technology}</span>
-                  ))}
-                </div>
-              </div>
-            </Card>
-          </div>
-        </SiteContainer>
-      </SiteSection>
-
-      <SiteSection>
-        <SiteContainer>
-          <SectionHeader title={msg(intl, 'work.spotlight.heading')} meta={msg(intl, 'work.spotlight.meta')} />
-          <p className="max-w-3xl leading-7 text-[var(--site-ink-sec)]">{msg(intl, 'work.spotlight.lead')}</p>
-          <p className="mt-3 max-w-4xl font-mono text-xs leading-6 text-[var(--site-ink-sec)]">{msg(intl, 'work.case.evidenceNote')}</p>
-          <div className="mt-8 grid gap-4 lg:grid-cols-2">
-            <DouglasCaseCard workCase={douglasCase} intl={intl} lang={lang} />
-            {featuredProjectCases.map((workCase) => (
-              <FeaturedProjectCaseCard key={workCase.id} workCase={workCase} lang={lang} intl={intl} />
-            ))}
-          </div>
-        </SiteContainer>
-      </SiteSection>
-
-      <SiteSection border={false}>
-        <SiteContainer>
-          <SectionHeader title={msg(intl, 'work.lab.heading')} meta={msg(intl, 'work.lab.meta')} />
-          <p className="mb-8 max-w-3xl leading-7 text-[var(--site-ink-sec)]">{msg(intl, 'work.lab.lead')}</p>
-          <div className="grid gap-4 lg:grid-cols-3">
-            {labItems.map((item) => (
-              <Card key={item.id} as="article" className="p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <h3 className="text-2xl font-medium tracking-[-0.02em] text-[var(--site-ink)]">{item.title[lang]}</h3>
-                  <Tag tone="amber">{item.period[lang]}</Tag>
-                </div>
-                <p className="mt-3 leading-7 text-[var(--site-ink-sec)]">{item.description[lang]}</p>
-                <dl className="mt-5 space-y-4 border-t border-dashed border-[var(--site-rule)] pt-5">
-                  {[
-                    { label: msg(intl, 'work.lab.ownership'), value: item.ownership[lang] },
-                    { label: msg(intl, 'work.lab.relevance'), value: item.clientRelevance[lang] },
-                    { label: msg(intl, 'work.lab.operations'), value: item.operations[lang] },
-                  ].map((detail) => (
-                    <div key={detail.label}>
-                      <dt className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--site-ink-mute)]">{detail.label}</dt>
-                      <dd className="mt-1 text-sm leading-6 text-[var(--site-ink-sec)]">{detail.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {item.workflowExample ? (
-                  <div className="mt-5 border-l-2 border-[var(--site-green)] bg-[var(--site-panel-alt)] p-4">
-                    <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--site-ink-sec)]">{msg(intl, 'work.lab.workflow')}</p>
-                    <p className="mt-2 text-sm leading-6 text-[var(--site-ink)]">{item.workflowExample[lang]}</p>
-                  </div>
-                ) : null}
-                {item.highlights[lang].length > 0 && (
-                  <ul className="mt-4 space-y-2">
-                    {item.highlights[lang].map((highlight) => (
-                      <li key={highlight} className="grid grid-cols-[1rem_1fr] gap-2 text-sm leading-6 text-[var(--site-ink-sec)]">
-                        <span className="font-mono text-[var(--site-green)]">+</span>
-                        <span>{highlight}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <div className="mt-5 flex flex-wrap gap-1.5 border-t border-dashed border-[var(--site-rule)] pt-4">
-                  {item.technologies.map((technology) => (
-                    <span key={technology} className="rounded-[2px] border border-[var(--site-rule)] px-2 py-1 font-mono text-xs text-[var(--site-ink-mute)]">
-                      {technology}
-                    </span>
-                  ))}
-                </div>
-              </Card>
-            ))}
-          </div>
-        </SiteContainer>
-      </SiteSection>
-
-      <SiteSection>
-        <SiteContainer>
-          <SectionHeader title={msg(intl, 'work.timeline.heading')} meta={msg(intl, 'work.timeline.meta')} />
-          <ol className="overflow-hidden rounded-[6px] border border-[var(--site-rule)] bg-[var(--site-panel)]">
-            {timelineProjects.map((project) => (
-              <TimelineEntry key={project.id} project={project} lang={lang} />
-            ))}
-          </ol>
-          <button
-            aria-expanded={timelineExpanded}
-            className="mt-6 rounded-[3px] border border-[var(--site-rule)] px-5 py-3 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--site-ink)] transition hover:border-[var(--site-rust)] hover:text-[var(--site-rust)]"
-            onClick={() => setTimelineExpanded((value) => !value)}
-            type="button"
-          >
-            {timelineExpanded
-              ? msg(intl, 'work.timeline.collapse')
-              : intl.formatMessage({ id: 'work.timeline.showAll' }, { count: projects.length })}
-          </button>
-          <p className="mt-8 font-mono text-xs text-[var(--site-ink-sec)]">{msg(intl, 'work.certs.note')}</p>
-        </SiteContainer>
-      </SiteSection>
-
-      <SiteSection border={false} className="bg-[var(--site-panel-deep)] md:py-20">
-        <SiteContainer>
-          <Card className="p-8 md:p-10">
-            <div className="mb-8 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-dashed border-[var(--site-rule)] pb-6">
-              <span className="inline-block h-2 w-2 shrink-0 self-center rounded-full bg-[var(--site-green)]" aria-hidden />
-              <span className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">{availability.label}</span>
-              <span className="text-sm leading-6 text-[var(--site-ink)]">{availability.dossierSummary}</span>
-            </div>
-            <h2 className="max-w-4xl text-3xl font-medium leading-tight tracking-[-0.03em] text-[var(--site-ink)] md:text-5xl">
-              {msg(intl, 'work.cta.heading')}
-            </h2>
-            <p className="mt-5 max-w-3xl text-lg leading-8 text-[var(--site-ink-sec)]">{msg(intl, 'work.cta.lead')}</p>
-            <ButtonLink href="/contact" className="mt-8">{msg(intl, 'work.cta.button')}</ButtonLink>
-          </Card>
-        </SiteContainer>
-      </SiteSection>
-    </SiteShell>
+    <figure className="team-quote" lang="en">
+      <blockquote cite={quote.sourceUrl}>“{quote.excerpt}”</blockquote>
+      <figcaption>
+        <a href={quote.sourceUrl}>{quote.author} ↗</a>
+        {quote.role && `, ${quote.role}`}
+      </figcaption>
+    </figure>
   );
-};
+}
+
+function DouglasDetails({ work, intl }: { work: DouglasWorkCase; intl: IntlShape }) {
+  const t = (id: string) => intl.formatMessage({ id });
+  return (
+    <details className="case-notes">
+      <summary>{t('work.case.details')}</summary>
+      {work.details.map(({ heading, paragraphs }) => (
+        <section key={heading}>
+          <h4>{heading}</h4>
+          {paragraphs.map(text => <p key={text}>{text}</p>)}
+        </section>
+      ))}
+    </details>
+  );
+}
+
+function SelectedProjects({ projects, locale, intl }: { projects: Project[]; locale: Locale; intl: IntlShape }) {
+  const t = (id: string) => intl.formatMessage({ id });
+  const douglas = buildDouglasWorkCase(projects, locale);
+  const cases = [
+    { ...douglas, story: t('work.case.douglas.service') },
+    ...buildFeaturedProjectCases(projects, locale),
+  ];
+  return (
+    <section className="portfolio-cases">
+      <h2 className="district-title">{t('work.spotlight.heading')}</h2>
+      {cases.map(work => (
+        <article className="portfolio-entry" tabIndex={-1} id={work.id} key={work.id}>
+          <header>
+            <p>{formatMonthPeriod(work.startDate, work.endDate, locale)}</p>
+            <h3>{work.company}</h3>
+            <p>{work.role}</p>
+          </header>
+          <div>
+            <p>{work.story}</p>
+            {work.id === douglas.id && (
+              <>
+                <p>{t('work.case.douglas.team')}</p>
+                <TeamQuote quote={cvRecommendation} />
+                <DouglasDetails work={douglas} intl={intl} />
+                <details className="case-notes">
+                  <summary>{t('work.case.douglas.recommendations')}</summary>
+                  {engineeringRecommendations.map(quote => <TeamQuote key={quote.author} quote={quote} />)}
+                </details>
+              </>
+            )}
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function Systems({ locale, heading }: { locale: Locale; heading: string }) {
+  return (
+    <section className="portfolio-systems">
+      <h2>{heading}</h2>
+      {labItems.map(item => (
+        <article className="portfolio-entry" key={item.id}>
+          <header>
+            <p>{item.period[locale]}</p>
+            <h3>{item.title[locale]}</h3>
+          </header>
+          <div>
+            <p>{item.ownership[locale]}</p>
+            <p>{item.workflowExample?.[locale] ?? item.operations[locale]}</p>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function Timeline({ projects, locale, intl }: { projects: Project[]; locale: Locale; intl: IntlShape }) {
+  const sorted = [...projects].sort((a, b) => b.startDate.localeCompare(a.startDate));
+  const entries = sorted.map(project => {
+    const start = project.startDate.slice(0, 4);
+    const end = project.endDate.slice(0, 4);
+    return (
+      <details key={project.id}>
+        <summary>
+          <span>{start === end ? start : `${start}–${end}`}</span>
+          <strong>{project.company ?? project.industry?.[locale] ?? project.id}</strong>
+          <span>{project.title[locale]}</span>
+        </summary>
+        <div>
+          <p>{project.description[locale]}</p>
+          <Highlights items={project.highlights[locale]} />
+          <p className="portfolio-stack">{formatTechnologies(project.technologies)}</p>
+        </div>
+      </details>
+    );
+  });
+  const recent = 6;
+  return (
+    <section id="timeline" tabIndex={-1} className="portfolio-timeline">
+      <h2>{intl.formatMessage({ id: 'work.timeline.heading' })}</h2>
+      <div className="work-log">{entries.slice(0, recent)}</div>
+      {entries.length > recent && (
+        <details className="case-notes">
+          <summary>{intl.formatMessage({ id: 'work.timeline.more' }, { count: entries.length - recent })}</summary>
+          <div className="work-log">{entries.slice(recent)}</div>
+        </details>
+      )}
+      <p className="portfolio-stack">{intl.formatMessage({ id: 'work.certs.note' })}</p>
+    </section>
+  );
+}
+
+export function PortfolioView({ projects, locale, messages }: PortfolioViewProps) {
+  const intl = createIntl({ locale, messages });
+  const t = (id: string) => intl.formatMessage({ id });
+  const { location, languages } = getConsultingAvailability(locale);
+  return (
+    <main id="main-content" className="district portfolio print:hidden">
+      <header className="profile-intro">
+        <Image src="/me.png" alt="" width={300} height={300} priority />
+        <p className="portfolio-name">{t('work.title')} <span>{t('work.experience')}</span></p>
+        <h1>{t('work.hero.heading')}</h1>
+        <p>{t('work.hero.lead')}</p>
+        <p className="portfolio-location">{location} · {languages}</p>
+        <div>
+          <PrintCvButton label={t('work.hero.print')} />
+          <a href={`mailto:${CONTACT_EMAIL}`}>{t('work.hero.email')} ↗</a>
+          <a href="#timeline">{t('work.timeline.heading')} ↓</a>
+        </div>
+      </header>
+      <SelectedProjects projects={projects} locale={locale} intl={intl} />
+      <Systems locale={locale} heading={t('work.systems.heading')} />
+      <Timeline projects={projects} locale={locale} intl={intl} />
+      <div className="article-links">
+        <a href={`/work/dossier?locale=${locale}`} aria-label={t('work.hero.downloadAria')}>{t('work.hero.download')} ↓</a>
+        <a href="/consulting">{t('sky.consulting')} →</a>
+        <a href="/contact">{t('nav.contact')} →</a>
+      </div>
+    </main>
+  );
+}

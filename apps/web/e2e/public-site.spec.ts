@@ -335,10 +335,10 @@ test.describe('public site mobile friendliness', () => {
     // What Martin owned stays labelled apart from what the team delivered.
     await expect(proofBand.getByRole('heading', { name: 'Personal ownership' })).toBeVisible();
     await expect(proofBand.getByRole('heading', { name: 'Team delivery and contribution' })).toBeVisible();
-    await expect(proofBand.getByText(/personally designed and shipped the unified api/i).first()).toBeVisible();
-    await expect(proofBand.getByText(/onboarded 1 senior and 2 junior developers/i).first()).toBeVisible();
+    await expect(proofBand.getByText(/I designed the shared C#\/.NET API/i).first()).toBeVisible();
+    await expect(proofBand.getByText(/I onboarded new developers/i).first()).toBeVisible();
     // The architecture consequence, not only the role, is visible at skim speed.
-    await expect(proofBand.getByText(/config changes no longer require a release/i)).toBeVisible();
+    await expect(proofBand.getByText(/changes no longer required a release/i)).toBeVisible();
 
     // The retired metric cells must not come back.
     await expect(proofBand.getByText('1,200+ / 14')).toHaveCount(0);
@@ -579,13 +579,14 @@ test.describe('public site semantic UX', () => {
     await page.goto('/work');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Technical Lead and Solutions Architect.' })).toBeVisible();
-    // The opening names a concrete cross-stack decision and its consequence.
-    await expect(page.getByText(/react frontend of the pos software into the crm backend, where i designed one unified api/i)).toBeVisible();
-    await expect(page.getByText('What drives me', { exact: true })).toBeVisible();
-    await expect(page.getByText(/available · 2–5 days\/week · munich and remote dach · german and english/i).first()).toBeVisible();
-    await expect(page.getByText(/architecture modernisation · delivery reliability · governed ai workflows/i)).toBeVisible();
-    await expect(page.getByText('dotnet', { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Discuss a project' }).first()).toBeVisible();
+    const main = page.getByRole('main');
+    await expect(main.getByText(/more than 1,200 stores across 14 countries.*shared CRM API/i)).toBeVisible();
+    await expect(main.getByRole('link', { name: /email me/i })).toHaveAttribute('href', 'mailto:info@clean.dev');
+    let printRequested = false;
+    await page.exposeFunction('requestPrint', () => { printRequested = true; });
+    await page.evaluate(() => { window.print = Reflect.get(window, 'requestPrint'); });
+    await main.getByRole('button', { name: 'Print or save CV as PDF' }).click();
+    await expect.poll(() => printRequested).toBe(true);
 
     const downloadLink = page.getByRole('link', { name: 'Download the English project dossier as Markdown' });
     await expect(downloadLink).toHaveAttribute('href', '/work/dossier?locale=en');
@@ -599,26 +600,48 @@ test.describe('public site semantic UX', () => {
     const selectedProjectsSection = page.getByRole('heading', { level: 2, name: 'Selected projects' }).locator('xpath=ancestor::section[1]');
     const selectedCompanies = await selectedProjectsSection.getByRole('heading', { level: 3 }).allTextContents();
     expect(selectedCompanies).toEqual(['Douglas GmbH', 'Oetker Digital GmbH', 'Fielmann AG']);
-    await expect(selectedProjectsSection.getByText('Measured fact').first()).toBeVisible();
-    await expect(selectedProjectsSection.getByText('Unmeasured observation').first()).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'Current hands-on systems' })).toBeVisible();
+    await expect(selectedProjectsSection.getByText(/redirect service that could scale independently/)).toBeVisible();
+    await expect(selectedProjectsSection.getByRole('blockquote')).toHaveCount(1);
+    await expect(selectedProjectsSection.getByRole('blockquote')).toContainText('how the team continues to work today');
+    const privateDetails = /caller’s permissions|Another developer had to approve|produktive Beitragende|Rechten des jeweiligen Nutzers|musste ein zweiter Entwickler|productive contributors within weeks/i;
+    expect(englishDossier).not.toMatch(privateDetails);
+    await expect(main).not.toContainText(privateDetails);
+    await expect(main.getByRole('heading', { level: 2, name: 'Systems I build and run' })).toBeVisible();
     // Own production systems come before the chronology, not after it.
     const sectionOrder = await page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents();
-    expect(sectionOrder.indexOf('Current hands-on systems')).toBeLessThan(sectionOrder.indexOf('Project timeline'));
-    expect(sectionOrder.indexOf('Selected projects')).toBeLessThan(sectionOrder.indexOf('Current hands-on systems'));
+    expect(sectionOrder.indexOf('Systems I build and run')).toBeLessThan(sectionOrder.indexOf('Project timeline'));
+    expect(sectionOrder.indexOf('Selected projects')).toBeLessThan(sectionOrder.indexOf('Systems I build and run'));
     await expect(page.getByText(/issue-scoped agent → isolated worktree → deterministic test and build gates → human-reviewed pull request/i).first()).toBeVisible();
 
     await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'de', url: page.url() }]);
     await page.reload();
 
     await expect(page.getByRole('heading', { level: 1, name: 'Technical Lead und Solutions Architect.' })).toBeVisible();
-    await expect(page.getByText(/vom react-frontend der kassensoftware ins crm-backend/i)).toBeVisible();
-    await expect(page.getByText(/verfügbar · 2–5 tage\/woche · münchen und remote im dach-raum · deutsch und englisch/i).first()).toBeVisible();
+    await expect(main.getByText(/über 1.200 Filialen in 14 Ländern.*gemeinsame CRM-API/i)).toBeVisible();
+    await expect(main.getByRole('button', { name: /Lebenslauf drucken/ })).toBeVisible();
     const germanDownload = page.getByRole('link', { name: 'Deutsches Projektdossier als Markdown herunterladen' });
     await expect(germanDownload).toHaveAttribute('href', '/work/dossier?locale=de');
     const germanResponse = await page.request.get('/work/dossier?locale=de');
     expect(germanResponse.headers()['content-language']).toBe('de');
-    expect(await germanResponse.text()).toContain('# Projektdossier: Martin Trenker');
+    const germanDossier = await germanResponse.text();
+    expect(germanDossier).toContain('# Projektdossier: Martin Trenker');
+    expect(germanDossier).not.toMatch(privateDetails);
+    await expect(main).not.toContainText(privateDetails);
+  });
+
+  test('project timeline reaches earlier roles and their details by keyboard', async ({ page }) => {
+    await page.goto('/work');
+    await page.getByRole('link', { name: /project timeline/i }).click();
+    await expect(page).toHaveURL(/\/work#timeline$/);
+    const timeline = page.locator('#timeline');
+    const firstJob = timeline.locator('summary').filter({ hasText: 'Siemens AG' });
+    await expect(firstJob).toBeHidden();
+    await timeline.getByText(/Earlier projects/).focus();
+    await page.keyboard.press('Enter');
+    await expect(firstJob).toBeVisible();
+    await firstJob.focus();
+    await page.keyboard.press('Space');
+    await expect(timeline.getByText(/built and maintained internal web portals/i)).toBeVisible();
   });
 
   test('contact offers the localized Proton booking action without replacing the form', async ({ page }) => {
@@ -669,13 +692,25 @@ test.describe('public site semantic UX', () => {
     expect(caseBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height);
     await expect(workCase.getByRole('heading', { level: 3, name: 'Douglas GmbH' })).toBeVisible();
     await expect(workCase.getByText('React Expert → Technical Lead → Solutions Architect', { exact: true })).toBeVisible();
-    await expect(workCase.getByRole('heading', { name: 'Role progression' })).toBeVisible();
-    await expect(workCase.getByRole('heading', { name: 'Personal ownership' })).toBeVisible();
-    await expect(workCase.getByRole('heading', { name: 'Team delivery and contribution' })).toBeVisible();
-    await expect(workCase.getByText(/more than 1,200 stores across 14 european countries/i).first()).toBeVisible();
-    await expect(workCase.getByText(/personally designed and shipped the unified api/i)).toBeVisible();
-    await expect(workCase.getByText(/governed access to jira, confluence, azure devops/i)).toBeVisible();
+    await workCase.getByText('Engineering decisions and results').click();
+    await expect(workCase.getByRole('heading', { name: 'Why a separate C#/.NET API' })).toBeVisible();
+    await expect(workCase.getByRole('heading', { name: 'Releasing while the shops were open' })).toBeVisible();
+    await expect(workCase.getByText(/instead of restarting the till/)).toBeVisible();
+    await expect(workCase.getByText(/Measured fact|Unmeasured observation/)).toHaveCount(0);
+    await expect(workCase.getByText(/Our team shipped REST and tried GraphQL outside production/)).toBeVisible();
+    await expect(workCase.getByText(/I designed the shared C#\/.NET API/i)).toBeVisible();
+    await expect(workCase.getByText(/CLI.*Jira, Confluence and Azure DevOps/i)).toBeVisible();
     await expect(workCase.getByText(/picked up c#\/\.net/i)).toHaveCount(0);
+
+    const more = workCase.getByText('More from the Douglas team');
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await expect(workCase.getByRole('blockquote')).toHaveCount(4);
+    for (const name of ['Christoph Meier', 'Johannes', 'Shafeeq Barram', 'Niklas Rulec']) {
+      const link = workCase.getByRole('link', { name });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', 'https://www.linkedin.com/in/martin-trenker-193449291/details/recommendations/');
+    }
 
     const caseAxeResults = await new AxeBuilder({ page })
       .include('#douglas')
@@ -687,9 +722,13 @@ test.describe('public site semantic UX', () => {
     await page.reload();
 
     await expect(workCase.getByText('React-Experte → Technical Lead → Solutions Architect', { exact: true })).toBeVisible();
-    await expect(workCase.getByRole('heading', { name: 'Rollenentwicklung' })).toBeVisible();
-    await expect(workCase.getByRole('heading', { name: 'Persönliche Verantwortung' })).toBeVisible();
-    await expect(workCase.getByText(/einheitliche API persönlich konzipiert und umgesetzt/i)).toBeVisible();
+    await workCase.getByText('Weitere Stimmen aus dem Douglas-Team').click();
+    await expect(workCase.locator('figure[lang="en"] blockquote:visible')).toHaveCount(4);
+    await workCase.getByText('Technische Entscheidungen und Ergebnisse').click();
+    await expect(workCase.getByRole('heading', { name: 'Updates während der Öffnungszeiten' })).toBeVisible();
+    await expect(workCase.getByText(/GraphQL blieb ein Experiment/)).toBeVisible();
+    await expect(workCase.getByText(/Gemessener Fakt|Unquantifizierte Beobachtung/)).toHaveCount(0);
+    await expect(workCase.getByText(/gemeinsame C#\/.NET-API entworfen/i)).toBeVisible();
     await expect(workCase.getByText(/C#\/\.NET im laufenden Projekt gelernt/i)).toHaveCount(0);
   });
 

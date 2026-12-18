@@ -356,26 +356,26 @@ export const practiceBrief: PracticeBrief = {
         maturity: 'adopted',
         label: 'Controlled access, not open access.',
         sentences: [
-          'I built a Node.js and TypeScript CLI that gave agents governed access to Jira, Confluence, and Azure DevOps.',
-          'It covered only the delivery systems we were allowed to use, with one documented interface instead of ad hoc integrations, credentials handled outside the model, and human review of everything it produced.',
-          'Guardrails sat alongside it: sensitive files and destructive shell commands are refused before a tool call runs, so autonomy inside a task never means autonomy over the machine.',
+          'Our team site and CLI shared TypeScript clients for Jira, Confluence and Azure DevOps.',
+          'Developers and coding agents could look up the same work. The team remained responsible for code review and releases.',
+          'We could discuss implementation plans before reviewing the code.',
         ],
       },
       {
         id: 'short-link-service',
         maturity: 'shipped',
-        label: 'The short-link and QR service, in weeks.',
+        label: 'The short-link and QR service.',
         sentences: [
-          'We used agents to learn unfamiliar parts of the stack and take the service from request to production in weeks.',
+          'We used agents to learn unfamiliar parts of the stack while building the service.',
           'It replaced a third-party service that no longer fitted the business need. It is in my project record as a delivery outcome, not as an AI result.',
         ],
       },
       {
         id: 'api-gateway',
         maturity: 'shipped',
-        label: 'A team-designed, agent-written CRM API.',
+        label: 'A shared CRM API.',
         sentences: [
-          'Our team designed the REST and GraphQL gateway; agents wrote its implementation end to end.',
+          'I designed the gateway and our team implemented it with agents. We shipped REST and tried GraphQL outside production.',
           'It unified access to the microservices. Architecture, review, and production accountability stayed with the team.',
         ],
       },

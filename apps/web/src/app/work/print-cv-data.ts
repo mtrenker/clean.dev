@@ -6,7 +6,7 @@ import { type Locale } from '@/lib/locale';
 import { labItems } from '../lab';
 import { type Project } from '../projects';
 import { buildDouglasWorkCase, formatMonthPeriod } from './douglas-case';
-import { cvRecommendation } from './recommendation';
+import { formatTechnologies } from './technology-names';
 
 export interface PrintCvHighlightGroup {
   heading: string;
@@ -21,7 +21,7 @@ export interface PrintCvEntry {
   context: string[];
   description: string;
   highlights: string[];
-  highlightGroups?: PrintCvHighlightGroup[];
+  dossierGroups?: PrintCvHighlightGroup[];
   technologies: string;
 }
 
@@ -32,15 +32,6 @@ export interface PrintCvExample {
   body: string;
 }
 
-export interface PrintCvRecommendation {
-  excerpt: string;
-  lang: string;
-  author: string;
-  role: string;
-  source: string;
-  href: string;
-}
-
 export interface PrintCvModel {
   docLabel: string;
   updatedLabel: string;
@@ -48,7 +39,6 @@ export interface PrintCvModel {
   subtitle: string;
   photoAlt: string;
   about: string[];
-  recommendation: PrintCvRecommendation;
   contactHeading: string;
   contactLines: Array<{ href: string; text: string }>;
   experience: string;
@@ -58,7 +48,7 @@ export interface PrintCvModel {
   technologiesHeading: string;
   technologies: string;
   historyHeading: string;
-  historyMeta: string;
+  earlierHeading: string;
   entries: PrintCvEntry[];
   availabilityLabel: string;
   availabilityText: string;
@@ -67,6 +57,9 @@ export interface PrintCvModel {
   labEntries: PrintCvEntry[];
   certsNote: string;
 }
+
+// The PDF gives recent projects a full entry and earlier work a compact chronology.
+export const RECENT_PROJECT_COUNT = 5;
 
 const SITE_URL = 'https://clean.dev';
 const RECENT_TECHNOLOGY_LIMIT = 14;
@@ -128,18 +121,9 @@ export const buildPrintCv = (projects: Project[], locale: Locale, intl: IntlShap
         role: douglasCase.role,
         context: [cityName(douglasCase.city, locale), douglasCase.industry],
         description: douglasCase.mandate,
-        highlights: [],
-        highlightGroups: [
-          {
-            heading: msg('work.case.progression'),
-            highlights: douglasCase.progression.map((step) => `${step.number} · ${step.role}: ${step.body}`),
-          },
-          { heading: douglasCase.decision.heading, highlights: [douglasCase.decision.body] },
-          { heading: msg('work.case.personalOwnership'), highlights: douglasCase.personalOwnership },
-          { heading: msg('work.case.outcomes'), highlights: douglasCase.outcomes.map((outcome) => outcome.text) },
-          { heading: msg('work.case.teamContribution'), highlights: douglasCase.teamContribution },
-        ],
-        technologies: douglasCase.technologies.join(' · '),
+        highlights: douglasCase.highlights,
+        dossierGroups: douglasCase.dossierGroups,
+        technologies: formatTechnologies(douglasCase.technologies),
       }];
     }
 
@@ -153,7 +137,7 @@ export const buildPrintCv = (projects: Project[], locale: Locale, intl: IntlShap
       context: [cityName(project.city, locale), project.industry?.[locale]].filter((value): value is string => Boolean(value)),
       description: project.description[locale],
       highlights: project.highlights[locale],
-      technologies: project.technologies.join(' · '),
+      technologies: formatTechnologies(project.technologies),
     }];
   });
 
@@ -166,23 +150,14 @@ export const buildPrintCv = (projects: Project[], locale: Locale, intl: IntlShap
     name: msg('work.title'),
     subtitle: msg('work.subtitle'),
     photoAlt: msg('work.img.alt'),
-    about: [msg('work.about.p1')],
-    recommendation: {
-      excerpt: cvRecommendation.excerpt,
-      lang: cvRecommendation.lang,
-      author: cvRecommendation.author,
-      role: cvRecommendation.role,
-      source: intl.formatMessage(
-        { id: 'work.recommendation.source' },
-        { date: intl.formatDate(`${cvRecommendation.date}T00:00:00Z`, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) },
-      ) as string,
-      href: cvRecommendation.sourceUrl,
-    },
+    about: [msg('work.about.p1'), msg('work.about.p2'), msg('work.case.douglas.team')],
     contactHeading: msg('work.contact.heading'),
     contactLines: [
       { href: `mailto:${CONTACT_EMAIL}`, text: CONTACT_EMAIL },
       { href: SITE_URL, text: displayUrl(SITE_URL) },
-      ...SOCIAL_PROFILES.map((profile) => ({ href: profile.href, text: displayUrl(profile.href) })),
+      ...SOCIAL_PROFILES.map(({ href, key, labelMessageId }) => ({
+        href, text: key === 'github' ? displayUrl(href) : msg(labelMessageId),
+      })),
     ],
     experience: msg('work.experience'),
     examplesHeading: msg('work.examples.heading'),
@@ -197,15 +172,14 @@ export const buildPrintCv = (projects: Project[], locale: Locale, intl: IntlShap
       number: `0${index + 1}`,
       label: msg(`work.examples.${example.key}.label`),
       heading: msg(`work.examples.${example.key}.heading`),
-      // Source highlights are list fragments; under a heading they read as sentences.
-      body: `${example.body.charAt(0).toLocaleUpperCase(locale)}${example.body.slice(1)}`,
+      body: example.body,
     })),
     technologiesHeading: msg('work.projects.technologies'),
-    technologies: printCvTechnologies(projects).join(' · '),
+    technologies: formatTechnologies(printCvTechnologies(projects)),
     historyHeading: msg('work.print.history.heading'),
-    historyMeta: msg('work.timeline.meta'),
+    earlierHeading: msg('work.print.earlier'),
     entries,
-    availabilityLabel: availability.label,
+    availabilityLabel: msg('work.print.consulting'),
     availabilityText: availability.dossierSummary,
     labHeading: msg('work.lab.heading'),
     labMeta: msg('work.lab.meta'),
@@ -215,17 +189,13 @@ export const buildPrintCv = (projects: Project[], locale: Locale, intl: IntlShap
       name: item.title[locale],
       role: '',
       context: [],
-      description: item.description[locale],
-      highlights: item.highlights[locale],
-      highlightGroups: [
-        { heading: msg('work.lab.ownership'), highlights: [item.ownership[locale]] },
-        { heading: msg('work.lab.relevance'), highlights: [item.clientRelevance[locale]] },
-        { heading: msg('work.lab.operations'), highlights: [item.operations[locale]] },
-        ...(item.workflowExample
-          ? [{ heading: msg('work.lab.workflow'), highlights: [item.workflowExample[locale]] }]
-          : []),
+      description: item.ownership[locale],
+      highlights: [
+        item.description[locale],
+        ...item.highlights[locale],
+        item.workflowExample?.[locale] ?? item.operations[locale],
       ],
-      technologies: item.technologies.join(' · '),
+      technologies: formatTechnologies(item.technologies),
     })),
     certsNote: msg('work.certs.note'),
   };
