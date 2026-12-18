@@ -151,21 +151,3 @@ export const DefinitionList = ({ items }: { items: Array<{ label: ReactNode; val
     ))}
   </dl>
 );
-
-export const LegalCard = ({ title, children, meta }: { title: ReactNode; children: ReactNode; meta?: ReactNode }) => (
-  <Card as="section" className="overflow-hidden">
-    <div className={clsx(Boolean(meta) && 'md:grid md:grid-cols-[7rem_1fr]')}>
-      {meta ? (
-        <div className="border-b border-[var(--site-rule)] bg-[var(--site-panel-deep)] px-6 py-5 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[var(--site-rust)] md:border-b-0 md:border-r">
-          {meta}
-        </div>
-      ) : null}
-      <div className="p-6 md:p-8">
-        <h2 className="text-2xl font-medium tracking-[-0.02em] text-[var(--site-ink)]">{title}</h2>
-        <div className="mt-4 leading-7 text-[var(--site-ink-sec)] [&_a]:text-[var(--site-rust)] [&_a:hover]:underline [&_strong]:text-[var(--site-ink)]">
-          {children}
-        </div>
-      </div>
-    </div>
-  </Card>
-);
