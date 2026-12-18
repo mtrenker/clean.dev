@@ -1,0 +1,50 @@
+/* Shared by /privacy and /imprint: the district reading layout for legal text. */
+.legal { overflow-wrap: anywhere; }
+.legal .district-title::before { background-image: url('/skyline/marker.png'); }
+.legal h1 { margin-top: 28px; max-width: 20ch; hyphens: auto; }
+.legal h2 { hyphens: auto; }
+.legal-intro { padding-bottom: 34px; border-bottom: 1px solid var(--site-rule); margin-bottom: clamp(32px, 4vw, 52px); }
+.legal-intro h1 + p { margin-top: 14px; font-size: clamp(1.125rem, 1.52vw, 1.25rem); }
+.legal-facts { display: flex; flex-wrap: wrap; gap: 8px 36px; margin-top: 24px; font: var(--mono); }
+.legal-facts dt { color: var(--site-ink-mute); }
+.legal-facts dd { color: var(--site-ink); }
+.legal-notes { margin-top: 10px; font: var(--mono); color: var(--site-ink-mute); }
+.legal a { color: var(--site-rust); text-decoration: underline; text-underline-offset: 3px; }
+.legal :is(a, summary):focus-visible { outline: 2px solid var(--site-rust); outline-offset: 3px; }
+.legal-related { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font: var(--mono); }
+
+/* Privacy: contents rail beside the reading column, inline above it on small screens. */
+.legal .spread nav a { color: inherit; text-decoration: none; }
+.legal .spread nav a:hover { color: var(--site-rust); }
+.legal .spread article h2 { margin: 1.8em 0 .6em; font-size: clamp(1.6rem, 2.6vw, 2.1rem); }
+.legal .spread article section:first-child h2 { margin-top: 0; }
+.legal .spread article address { font-style: normal; }
+.legal .spread article .legal-small { font-size: 1rem; color: var(--site-ink-mute); }
+.legal .spread article > p:last-child { margin-top: 2.4em; padding-top: 18px; border-top: 1px solid var(--site-rule); font-size: 1rem; }
+
+/* Imprint: short document as label/value rows. */
+.legal-row {
+  display: grid;
+  grid-template-columns: 31% minmax(0, 1fr);
+  gap: 5%;
+  padding-block: 26px;
+  border-bottom: 1px solid var(--site-rule);
+}
+.legal-row:first-of-type { padding-top: 0; }
+.legal-row > h2 { font-size: clamp(1.3rem, 1.8vw, 1.6rem); }
+.legal-row > div { max-width: 65ch; }
+.legal-row address { font-style: normal; }
+.legal-row p + p { margin-top: .5em; }
+.legal-row strong { color: var(--site-ink); font-weight: 600; }
+.legal-id { font: var(--mono); font-size: 1.1rem; color: var(--site-ink); }
+
+@media (max-width: 860px) {
+  .legal .spread nav a { display: flex; align-items: center; min-height: 44px; padding-block: 6px; }
+  .legal .spread nav { position: static; max-height: none; overflow: visible; margin-bottom: 36px; padding: 0 0 18px; border-bottom: 1px solid var(--site-rule); }
+  .legal-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+@media (max-width: 620px) {
+  .legal h1 { margin-top: 20px; font-size: clamp(1.9rem, 8.6vw, 2.65rem); }
+  .legal-intro { padding-bottom: 24px; }
+  .legal-facts { gap: 6px 24px; }
+}

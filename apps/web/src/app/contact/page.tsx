@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { headers, cookies } from 'next/headers';
 import { createIntl } from 'react-intl';
-import { ButtonLink, Card, PageHero, SiteContainer, SiteSection, SiteShell } from '@/components/site/public-design';
+import { Link } from '@/components/ui/link';
 import { ContactForm } from './contact-form';
 import { getLocale, loadMessages } from '@/lib/locale';
-import { buildRouteMetadata } from '@/lib/site-metadata';
+import { buildRouteMetadata, CONTACT_EMAIL } from '@/lib/site-metadata';
+import '../district.css';
+import './contact.css';
 
 export const PROTON_BOOKING_URL = 'https://calendar.proton.me/bookings#gr6YDfkOKjAMY1niO0UPh2HmFBm4FnVWYJaeshmt0IM=';
 
@@ -19,73 +22,54 @@ const ContactPage = async () => {
   const locale = getLocale(headerStore, cookieStore);
   const messages = await loadMessages(locale);
   const intl = createIntl({ locale, messages });
-
-  const contextItems = [
-    intl.formatMessage({ id: 'contact.context.response' }),
-    intl.formatMessage({ id: 'contact.context.process' }),
-    intl.formatMessage({ id: 'contact.context.selectivity' }),
-  ];
+  const t = (id: string) => intl.formatMessage({ id });
 
   return (
-    <SiteShell>
-      <PageHero
-        eyebrow={intl.formatMessage({ id: 'contact.eyebrow' })}
-        title={intl.formatMessage({ id: 'contact.heading' })}
-        lead={intl.formatMessage({ id: 'contact.lead' })}
-      />
+    <main id="main-content" tabIndex={-1} className="district contact">
+      <header className="contact-intro">
+        <p className="district-title">{t('contact.eyebrow')}</p>
+        <h1>{t('contact.heading')}</h1>
+        <p>{t('contact.lead')}</p>
+        <p className="contact-reader">
+          <Image src="/me.png" alt="" width={56} height={56} />
+          <span>{t('contact.context.response')}</span>
+        </p>
+      </header>
 
-      <SiteSection border={false}>
-        <SiteContainer className="grid gap-10 lg:grid-cols-[24rem_1fr]">
-          <aside className="space-y-4">
-            <Card as="section" className="border-l-4 border-l-[var(--site-rust)] p-6">
-              <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-rust)]">
-                {intl.formatMessage({ id: 'contact.booking.heading' })}
-              </h2>
-              <p className="mt-4 text-sm leading-6 text-[var(--site-ink-sec)]">
-                {intl.formatMessage({ id: 'contact.booking.body' })}
-              </p>
-              <ButtonLink
-                href={PROTON_BOOKING_URL}
-                variant="secondary"
-                external
-                ariaLabel={intl.formatMessage({ id: 'contact.booking.ariaLabel' })}
-                className="mt-5 w-full"
-              >
-                {intl.formatMessage({ id: 'contact.booking.cta' })}
-              </ButtonLink>
-              <p className="mt-3 text-xs leading-5 text-[var(--site-ink-mute)]">
-                {intl.formatMessage({ id: 'contact.booking.externalNote' })}
-              </p>
-            </Card>
+      <section className="contact-row" aria-labelledby="contact-ways">
+        <h2 id="contact-ways">{t('contact.ways.heading')}</h2>
+        <ul className="contact-ways">
+          <li>
+            <span>{t('contact.ways.write')}</span>
+            <a href="#contact-form">{t('contact.ways.writeCta')} ↓</a>
+          </li>
+          <li>
+            <span>{t('contact.ways.call')}</span>
+            <Link href={PROTON_BOOKING_URL} variant="unstyled" external ariaLabel={t('contact.booking.ariaLabel')}>
+              {t('contact.booking.cta')} ↗
+            </Link>
+            <small>{t('contact.booking.externalNote')}</small>
+          </li>
+          <li>
+            <span>{t('contact.ways.email')}</span>
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          </li>
+        </ul>
+      </section>
 
-            <Card as="section" className="p-6">
-              <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-rust)]">
-                {intl.formatMessage({ id: 'contact.context.heading' })}
-              </h2>
-              <ol className="mt-5 space-y-5">
-                {contextItems.map((item, index) => (
-                  <li key={item} className="grid grid-cols-[2rem_1fr] gap-3 text-sm leading-6 text-[var(--site-ink-sec)]">
-                    <span className="font-mono text-xs text-[var(--site-green)]">0{index + 1}</span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ol>
-            </Card>
+      <section className="contact-row" aria-labelledby="contact-form-heading">
+        <h2 id="contact-form-heading">{t('contact.form.heading')}</h2>
+        <ContactForm />
+      </section>
 
-            <Card className="p-6">
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--site-ink-mute)]">
-                {locale === 'de' ? 'Direkt' : 'Direct'}
-              </p>
-              <a href="mailto:info@clean.dev" className="mt-3 block text-lg font-medium text-[var(--site-ink)] transition hover:text-[var(--site-rust)]">
-                info@clean.dev
-              </a>
-            </Card>
-          </aside>
-
-          <ContactForm />
-        </SiteContainer>
-      </SiteSection>
-    </SiteShell>
+      <section className="contact-row" aria-labelledby="contact-next">
+        <h2 id="contact-next">{t('contact.context.heading')}</h2>
+        <ol className="contact-next">
+          <li>{t('contact.context.process')}</li>
+          <li>{t('contact.context.selectivity')}</li>
+        </ol>
+      </section>
+    </main>
   );
 };
 

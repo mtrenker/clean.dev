@@ -1,0 +1,88 @@
+.consulting { overflow-wrap: break-word; }
+.consulting .district-title::before { background-image: url('/skyline/case.png'); }
+.consulting h3 { hyphens: auto; }
+.consulting-intro h1 { margin-top: 28px; max-width: 26ch; font-size: clamp(2.1rem, 3.3vw, 2.9rem); }
+.consulting-intro h1 + p { margin-top: 18px; max-width: 61ch; font-size: clamp(1.125rem, 1.52vw, 1.25rem); }
+.consulting-availability { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
+.consulting-availability img { flex-shrink: 0; border-radius: 50%; }
+.consulting-availability > span { display: flex; flex-direction: column; }
+.consulting-availability > span > span:first-child { color: var(--site-ink); font-weight: 600; }
+.consulting-availability > span > span + span { font: var(--mono); color: var(--site-ink-mute); }
+
+.consulting-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 24px; }
+.consulting-actions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--site-rust); font-weight: 600; }
+.consulting-actions > span { font: var(--mono); color: var(--site-ink-mute); }
+.consulting .consulting-primary {
+  min-height: 48px;
+  padding: 10px 22px;
+  border-radius: 4px;
+  background: var(--site-rust);
+  color: var(--site-bg);
+}
+.consulting .consulting-primary:hover { background: var(--site-pink); color: var(--site-bg); text-decoration: none; }
+.consulting :is(a, summary):focus-visible { outline: 2px solid var(--site-rust); outline-offset: 4px; }
+
+.consulting-row {
+  display: grid;
+  grid-template-columns: 31% minmax(0, 1fr);
+  gap: 5%;
+  margin-top: clamp(32px, 4vw, 48px);
+  padding-top: 30px;
+  border-top: 1px solid var(--site-rule);
+}
+/* The legacy /#how-i-help target has always landed 96px below the top. */
+.consulting #how-i-help { scroll-margin-top: 96px; }
+.consulting-row:focus { outline: none; }
+.consulting-row:focus-visible { outline: 2px solid var(--site-rust); outline-offset: 6px; }
+.consulting-row > h2 { font-size: clamp(1.45rem, 2vw, 1.8rem); }
+.consulting-row > :last-child { max-width: 690px; }
+.consulting-lead { color: var(--site-ink); }
+
+.consulting-list > li { padding-block: 18px; border-top: 1px solid var(--site-rule-soft); }
+.consulting-list > li:first-child { padding-top: 0; border-top: 0; }
+.consulting-lead + .consulting-list { margin-top: 8px; }
+.consulting-lead + .consulting-list > li:first-child { padding-top: 10px; }
+.consulting-list h3 { font-size: clamp(1.2rem, 1.6vw, 1.35rem); }
+.consulting-list h3 + p { margin-top: 6px; }
+.consulting-cadence { font: var(--mono); color: var(--site-rust); }
+.consulting-points { list-style: square; padding-left: 1.2em; }
+.consulting-points li { margin-top: .4em; }
+.consulting-points li::marker { color: var(--site-pink); }
+.consulting-note { margin-top: 18px; font: var(--mono); color: var(--site-ink-mute); }
+
+.consulting-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--site-rust); font-weight: 600; }
+
+.consulting-questions details { border-top: 1px solid var(--site-rule-soft); }
+.consulting-questions details:first-child { border-top: 0; }
+.consulting-questions summary {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+.consulting-questions details:first-child summary { padding-top: 0; }
+.consulting-questions summary::-webkit-details-marker { display: none; }
+.consulting-questions summary::after {
+  content: '';
+  width: 20px;
+  height: 22px;
+  background: url('/skyline/marker.png') center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.consulting-questions [open] summary::after { transform: rotate(90deg); }
+.consulting-questions summary h3 { font-size: clamp(1.1rem, 1.5vw, 1.25rem); }
+.consulting-questions details p { padding-bottom: 18px; }
+
+@media (max-width: 860px) {
+  .consulting-row { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 24px; }
+}
+@media (max-width: 620px) {
+  .consulting-intro h1 { margin-top: 20px; font-size: clamp(1.75rem, 7.6vw, 2.4rem); }
+  .consulting-intro h1 + p { font-size: 1.0625rem; }
+  .consulting-availability img { width: 44px; height: 44px; }
+  .consulting .consulting-primary { flex: 1 1 100%; justify-content: center; }
+}

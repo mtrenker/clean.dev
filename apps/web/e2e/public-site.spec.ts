@@ -253,96 +253,39 @@ test.describe('public site mobile friendliness', () => {
     }
   });
 
-  test('profile role renders safely at the narrowest supported width', async ({ page }) => {
+  test('availability renders safely at the narrowest supported width', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/consulting');
 
-    const expectWrappedProfileRole = async (role: string) => {
-      const profileMeta = page.locator('p').filter({ hasText: role }).first();
-      await expect(profileMeta).toBeVisible();
-      const layout = await profileMeta.evaluate((element, expectedRole) => {
-        const textNode = Array.from(element.childNodes).find((node) => (
-          node.nodeType === Node.TEXT_NODE && node.textContent?.includes(expectedRole)
-        ));
-        if (!textNode?.textContent) return null;
-
-        const start = textNode.textContent.indexOf(expectedRole);
-        const range = document.createRange();
-        range.setStart(textNode, start);
-        range.setEnd(textNode, start + expectedRole.length);
-        const rects = Array.from(range.getClientRects());
-
-        return {
-          bottom: Math.max(...rects.map((rect) => rect.bottom)),
-          documentWidth: document.documentElement.scrollWidth,
-          left: Math.min(...rects.map((rect) => rect.left)),
-          right: Math.max(...rects.map((rect) => rect.right)),
-          top: Math.min(...rects.map((rect) => rect.top)),
-          viewportWidth: window.innerWidth,
-        };
-      }, role);
-
-      const profileCard = profileMeta.locator('xpath=ancestor::div[contains(@class, "rounded-[6px]")][1]');
-      const cardBox = await profileCard.boundingBox();
-
-      expect(layout).not.toBeNull();
-      expect(cardBox).not.toBeNull();
-      expect(layout!.left).toBeGreaterThanOrEqual(cardBox!.x);
-      expect(layout!.right).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
-      expect(layout!.top).toBeGreaterThanOrEqual(cardBox!.y);
-      expect(layout!.bottom).toBeLessThanOrEqual(cardBox!.y + cardBox!.height);
-      expect(layout!.right).toBeLessThanOrEqual(layout!.viewportWidth);
-      expect(layout!.documentWidth).toBeLessThanOrEqual(layout!.viewportWidth);
-    };
-
-    await expectWrappedProfileRole('technical lead and solutions architect');
-    await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'de', url: page.url() }]);
-    await page.reload();
-    await expectWrappedProfileRole('Technical Lead und Solutions Architect');
+    for (const [summary, locale] of [
+      ['Available · 2–5 days/week · German and English', 'de'],
+      ['Verfügbar · 2–5 Tage/Woche · Deutsch und Englisch', null],
+    ] as const) {
+      const line = page.getByRole('main').getByText(summary, { exact: true });
+      await expect(line).toBeVisible();
+      const box = await line.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+      if (locale) {
+        await page.context().addCookies([{ name: 'NEXT_LOCALE', value: locale, url: page.url() }]);
+        await page.reload();
+      }
+    }
   });
 
-  test('consulting page leads with verified project evidence and does not promote an empty blog', async ({ page }) => {
+  test('consulting page points to the work evidence instead of repeating it and does not promote an empty blog', async ({ page }) => {
     await page.goto('/consulting');
 
     const main = page.getByRole('main');
-    const proofBand = main.locator('section', { has: page.locator('#home-proof-heading') }).first();
+    const work = main.locator('#engagements');
+    await expect(work.getByRole('link', { name: 'Douglas: From POS frontend to CRM API →' })).toHaveAttribute('href', '/work#douglas');
+    await expect(work.getByRole('link', { name: /selected projects, systems i run and the full timeline/i })).toHaveAttribute('href', '/work');
+    await expect(main.getByRole('link', { name: /see relevant work/i })).toHaveAttribute('href', '/work');
 
-    // Experience stays findable as a quiet credential line rather than a metric cell.
-    const credentialRail = proofBand.locator('p').filter({ hasText: /years of experience/i }).first();
-    await expect(credentialRail).toHaveText('20+ years of experience');
-
-    // The role path reads as a labelled list in project context, not a pseudo-metric.
-    await expect(proofBand.getByRole('heading', { name: 'Role progression' })).toBeVisible();
-    const progressionSteps = proofBand.getByRole('list')
-      .filter({ hasText: 'React Expert' })
-      .first()
-      .getByRole('listitem');
-    await expect(progressionSteps).toHaveCount(3);
-    await expect(progressionSteps.nth(0)).toContainText('React Expert');
-    await expect(progressionSteps.nth(1)).toContainText('Technical Lead');
-    await expect(progressionSteps.nth(2)).toContainText('Solutions Architect');
-
-    // The scale figure names Douglas and sits with the case link and the period.
-    await expect(proofBand.getByText(/more than 1,200 douglas stores across 14 european countries/i).first()).toBeVisible();
-    const scaleMentions = await proofBand.evaluate((section) => Array.from(section.querySelectorAll('*'))
-      .filter((element) => element.children.length === 0 && (element.textContent ?? '').includes('1,200'))
-      .map((element) => element.textContent ?? ''));
-    expect(scaleMentions).toHaveLength(1);
-    expect(scaleMentions[0]).toContain('Douglas');
-    await expect(proofBand.getByRole('link', { name: 'Douglas', exact: true })).toHaveAttribute('href', '/work#douglas');
-    await expect(proofBand.getByText('Jan 2024 – Jul 2026', { exact: true })).toBeVisible();
-
-    // What Martin owned stays labelled apart from what the team delivered.
-    await expect(proofBand.getByRole('heading', { name: 'Personal ownership' })).toBeVisible();
-    await expect(proofBand.getByRole('heading', { name: 'Team delivery and contribution' })).toBeVisible();
-    await expect(proofBand.getByText(/I designed the shared C#\/.NET API/i).first()).toBeVisible();
-    await expect(proofBand.getByText(/I onboarded new developers/i).first()).toBeVisible();
-    // The architecture consequence, not only the role, is visible at skim speed.
-    await expect(proofBand.getByText(/changes no longer required a release/i)).toBeVisible();
-
-    // The retired metric cells must not come back.
-    await expect(proofBand.getByText('1,200+ / 14')).toHaveCount(0);
-    await expect(proofBand.getByText(/technical responsibility/i)).toHaveCount(0);
+    // The Douglas case lives on /work; consulting no longer duplicates it.
+    await expect(main.getByText(/1,200/)).toHaveCount(0);
+    await expect(main.getByRole('heading', { name: 'Personal ownership' })).toHaveCount(0);
 
     // Articles joins the navigation from the first post; an empty blog is never advertised.
     await expect(page.getByRole('banner').getByRole('link', { name: /^articles$/i })).toHaveCount(posts.length > 0 ? 1 : 0);
@@ -443,20 +386,16 @@ test.describe('public site semantic UX', () => {
     });
   }
 
-  test('consulting page presents the approved lower-page sections in order', async ({ page }) => {
+  test('consulting keeps its deep links in reading order without the retired panels', async ({ page }) => {
     await page.goto('/consulting');
 
-    const headings = await page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents();
-    expect(headings).toEqual([
-      'From POS frontend to CRM API',
-      'Bring me in when',
-      'How I help',
-      'Ways to work together',
-      'How I work',
-      'Questions I get asked',
-      'Engagement log',
-      "Let's talk",
-    ]);
+    const main = page.getByRole('main');
+    const order = await main.locator('section[id]').evaluateAll((sections) => sections.map((section) => section.id));
+    expect(order).toEqual(['bring-me-in', 'how-i-help', 'ways-to-work', 'engagements', 'questions', 'contact-cta']);
+    // How I work is folded into How I help and stays linkable.
+    await expect(page.locator('#how-i-help #how-i-work')).toContainText(/close enough to see the real constraints/i);
+    await expect(main.getByText(/what this is not/i)).toHaveCount(0);
+    await expect(main.locator('#contact-cta').getByRole('link', { name: /discuss a project/i })).toHaveAttribute('href', '/contact');
   });
 
   test('How I help is reachable from every public route with pointer and keyboard', async ({ page }) => {
@@ -470,7 +409,7 @@ test.describe('public site semantic UX', () => {
         activeElementId: document.activeElement?.id,
         focusVisible: section.matches(':focus-visible'),
       }));
-      expect(pointerResult.top).toBeCloseTo(96, 0);
+      expect(Math.abs(pointerResult.top - 96), 'lands just below the 96px masthead; Firefox rounds scroll to whole pixels').toBeLessThan(1);
       expect(pointerResult.activeElementId).toBe('how-i-help');
       // Only a same-document jump retains pointer modality. On a new
       // document the browser decides whether to highlight the fragment.
@@ -487,7 +426,7 @@ test.describe('public site semantic UX', () => {
         activeElementId: document.activeElement?.id,
         focusVisible: section.matches(':focus-visible'),
       }));
-      expect(keyboardResult.top).toBeCloseTo(96, 0);
+      expect(Math.abs(keyboardResult.top - 96), 'lands just below the 96px masthead; Firefox rounds scroll to whole pixels').toBeLessThan(1);
       expect(keyboardResult.activeElementId).toBe('how-i-help');
       expect(keyboardResult.focusVisible).toBe(true);
     }
@@ -498,7 +437,7 @@ test.describe('public site semantic UX', () => {
       activeElementId: document.activeElement?.id,
       focusVisible: section.matches(':focus-visible'),
     }));
-    expect(directEntryResult.top).toBeCloseTo(96, 0);
+    expect(Math.abs(directEntryResult.top - 96), 'lands just below the 96px masthead; Firefox rounds scroll to whole pixels').toBeLessThan(1);
     expect(directEntryResult.activeElementId).toBe('how-i-help');
     expect(directEntryResult.focusVisible).toBe(true);
   });
@@ -548,23 +487,10 @@ test.describe('public site semantic UX', () => {
     await expect(page.getByText(/nur innerhalb der freigegebenen sicherheits- und datenschutzvorgaben.*halte wichtige aktionen überprüfbar/i)).toBeVisible();
   });
 
-  test('German consulting page matches the approved copy', async ({ page }) => {
+  test('German consulting page keeps formats, work links and contact', async ({ page }) => {
     await page.goto('/consulting');
     await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'de', url: page.url() }]);
     await page.reload();
-
-    const headings = await page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents();
-    expect(headings).toEqual([
-      'Vom Kassen-Frontend zur CRM-API',
-      'Wann Sie mich dazuholen sollten',
-      'Wie ich helfe',
-      'Formen der Zusammenarbeit',
-      'Wie ich arbeite',
-      'Häufige Fragen',
-      'Projektauszug',
-      'Lassen Sie uns reden',
-    ]);
-    await expect(page.getByText('Kein Transformationstheater, keine praxisfernen Foliensätze, keine KI-Einführung als Selbstzweck.', { exact: true })).toBeVisible();
 
     for (const title of [
       'Embedded Technical Lead oder Solutions Architect',
@@ -573,6 +499,12 @@ test.describe('public site semantic UX', () => {
     ]) {
       await expect(page.getByRole('heading', { level: 3, name: title })).toBeVisible();
     }
+    for (const cadence of ['3–5 Tage pro Woche · typischerweise 3–9 Monate', 'in der Regel 5–10 Arbeitstage', 'in der Regel 1 Tag pro Woche oder ein fest umrissenes Paket']) {
+      await expect(page.getByRole('main').getByText(cadence, { exact: true })).toBeVisible();
+    }
+    await expect(page.locator('#how-i-work')).toContainText(/tatsächlichen Rahmenbedingungen/);
+    await expect(page.getByRole('link', { name: 'Douglas: Vom Kassen-Frontend zur CRM-API →' })).toHaveAttribute('href', '/work#douglas');
+    await expect(page.getByRole('link', { name: /projekt besprechen/i }).first()).toHaveAttribute('href', '/contact');
   });
 
   test('work page opens with the role, the Douglas decision and a localized dossier download', async ({ page }) => {
@@ -679,7 +611,7 @@ test.describe('public site semantic UX', () => {
 
   test('Douglas is one targetable progression case in English and German', async ({ page }) => {
     await page.goto('/consulting');
-    const douglasLink = page.getByRole('link', { name: 'Douglas', exact: true }).first();
+    const douglasLink = page.getByRole('link', { name: /^Douglas:/ }).first();
     await expect(douglasLink).toHaveAttribute('href', '/work#douglas');
     await douglasLink.click();
     await expect(page).toHaveURL(/\/work#douglas$/);

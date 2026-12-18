@@ -36,6 +36,8 @@ describe('legal page integration', () => {
     const emailLinks = screen.getAllByRole('link', { name: 'info@clean.dev' });
     expect(emailLinks.length).toBeGreaterThan(0);
     expect(emailLinks[0]?.getAttribute('href')).toBe('mailto:info@clean.dev');
+    expect(screen.getByRole('link', { name: 'Related: Privacy Policy →' }).getAttribute('href')).toBe('/privacy');
+    expect(screen.queryByRole('navigation', { name: 'Contents' })).toBeNull();
   });
 
   it('renders privacy page in default locale fallback and discloses external booking', async () => {
@@ -48,5 +50,20 @@ describe('legal page integration', () => {
     expect(screen.getByText(/no data is sent to proton through this website/i)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'privacy policy' }).getAttribute('href')).toBe('https://proton.me/legal/privacy');
     expect(screen.getAllByRole('link', { name: 'Imprint' }).every((link) => link.getAttribute('href') === '/imprint')).toBe(true);
+    expect(screen.getByRole('link', { name: 'Related: Imprint →' }).getAttribute('href')).toBe('/imprint');
+  });
+
+  it('links every privacy section from the contents list', async () => {
+    render(await PrivacyPage());
+
+    const contents = screen.getByRole('navigation', { name: 'Contents' });
+    const links = Array.from(contents.querySelectorAll('a'));
+    const headings = screen.getAllByRole('heading', { level: 2 });
+
+    expect(links).toHaveLength(headings.length);
+    links.forEach((link, index) => {
+      expect(link.getAttribute('href')).toBe(`#${headings[index]?.id}`);
+      expect(link.textContent).toBe(headings[index]?.textContent);
+    });
   });
 });
