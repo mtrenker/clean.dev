@@ -187,7 +187,7 @@ describe('the corrected Douglas account', () => {
 
     expect(byId.get('short-link-service')?.maturity).toBe('shipped');
     expect(gateway?.maturity).toBe('shipped');
-    expect(gateway?.sentences[0]).toContain('Our team designed');
+    expect(gateway?.sentences[0]).toContain('I designed the gateway and our team implemented it');
     expect(gateway?.sentences[1]).toContain('stayed with the team');
   });
 

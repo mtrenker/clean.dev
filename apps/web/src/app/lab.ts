@@ -16,10 +16,6 @@ export interface LabItem {
     en: string;
     de: string;
   };
-  clientRelevance: {
-    en: string;
-    de: string;
-  };
   operations: {
     en: string;
     de: string;
@@ -47,35 +43,25 @@ export const labItems: LabItem[] = [
       de: 'EU-souveräne Kubernetes-Plattform',
     },
     description: {
-      en: 'After five years of running my own projects serverless on AWS (CDK, Lambda, Cognito), I migrated everything in 2025 to a self-operated Kubernetes platform on European infrastructure — and have run it in production since.',
-      de: 'Nach fünf Jahren Serverless auf AWS (CDK, Lambda, Cognito) habe ich 2025 alle eigenen Projekte auf eine selbst betriebene Kubernetes-Plattform auf europäischer Infrastruktur migriert – und betreibe sie seitdem produktiv.',
+      en: 'In 2025 I moved my applications from AWS to a Kubernetes cluster I run on European infrastructure.',
+      de: '2025 bin ich mit meinen Anwendungen von AWS auf einen Kubernetes-Cluster umgezogen, den ich auf europäischer Infrastruktur selbst betreibe.',
     },
     ownership: {
-      en: 'I provision the cluster and own deployment, observability, data services, secrets, upgrades, and recovery.',
-      de: 'Ich provisioniere den Cluster und verantworte Deployment, Observability, Datendienste, Secrets, Upgrades und Recovery.',
-    },
-    clientRelevance: {
-      en: 'Direct operating experience with GitOps, Kubernetes, and production observability informs architecture and delivery decisions for client systems.',
-      de: 'Eigene Betriebserfahrung mit GitOps, Kubernetes und Produktions-Observability fließt direkt in Architektur- und Delivery-Entscheidungen für Kundensysteme ein.',
+      en: 'I provision the cluster with Terraform, deploy applications through Argo CD and take care of upgrades, monitoring and recovery.',
+      de: 'Ich setze den Cluster mit Terraform auf, spiele Anwendungen über Argo CD ein und kümmere mich um Updates, Monitoring und Wiederherstellung.',
     },
     operations: {
-      en: 'Five production applications run on the platform with PostgreSQL pooling, alerts, dashboards, logs, and metrics.',
-      de: 'Fünf produktive Anwendungen laufen auf der Plattform mit PostgreSQL-Pooling, Alerts, Dashboards, Logs und Metriken.',
+      en: 'Five production applications run on the platform with PostgreSQL pooling, alerts, dashboards, logs and metrics.',
+      de: 'Auf der Plattform laufen fünf produktive Anwendungen mit PostgreSQL-Pooling, Alerts, Dashboards, Logs und Metriken.',
     },
     highlights: {
       en: [
-        'Terraform-provisioned cluster on Hetzner with Cilium CNI',
-        'GitOps deployments via ArgoCD; secrets encrypted in Git with Sealed Secrets',
-        'full observability stack: Prometheus, Grafana, Loki',
-        'PostgreSQL via CloudNativePG with pooling, alerts, and dashboards',
-        'runs five production applications',
+        'Cilium networking on Hetzner, with secrets encrypted in Git using Sealed Secrets',
+        'PostgreSQL managed through CloudNativePG, monitoring and logs with Prometheus, Grafana and Loki',
       ],
       de: [
-        'Terraform-provisionierter Cluster auf Hetzner mit Cilium CNI',
-        'GitOps-Deployments über ArgoCD; Secrets verschlüsselt im Git via Sealed Secrets',
-        'kompletter Observability-Stack: Prometheus, Grafana, Loki',
-        'PostgreSQL mit CloudNativePG inklusive Pooling, Alerts und Dashboards',
-        'betreibt fünf produktive Anwendungen',
+        'Netzwerk mit Cilium auf Hetzner, verschlüsselte Secrets in Git mit Sealed Secrets',
+        'PostgreSQL mit CloudNativePG, Monitoring und Logs mit Prometheus, Grafana und Loki',
       ],
     },
     technologies: [
@@ -101,24 +87,20 @@ export const labItems: LabItem[] = [
       de: 'yamiat.com',
     },
     description: {
-      en: 'A production side project in continuous development since 2020. From 2020 to 2025 it ran serverless on AWS using CDK, Node.js Lambdas, AppSync, Cognito, EventBridge, and a single-table DynamoDB model.',
-      de: 'Ein produktives Nebenprojekt in kontinuierlicher Entwicklung seit 2020. Von 2020 bis 2025 lief es serverless auf AWS mit CDK, Node.js-Lambdas, AppSync, Cognito, EventBridge und einem Single-Table-DynamoDB-Modell.',
+      en: 'I built the original backend on AWS with CDK, Lambda, AppSync and a single-table DynamoDB model.',
+      de: 'Das erste Backend habe ich auf AWS mit CDK, Lambda, AppSync und einem Single-Table-Modell in DynamoDB aufgebaut.',
     },
     ownership: {
-      en: 'I owned the full AWS architecture, infrastructure as code, data model, application code, and self-mutating deployment pipeline.',
-      de: 'Ich verantwortete die gesamte AWS-Architektur, Infrastructure as Code, das Datenmodell, den Anwendungscode und die selbstaktualisierende Deployment-Pipeline.',
-    },
-    clientRelevance: {
-      en: 'Hands-on production experience with serverless APIs, SQS/SNS messaging between services, S3 static asset hosting via CloudFront, and DynamoDB access patterns.',
-      de: 'Praktische Produktionserfahrung mit serverless APIs, SQS/SNS zur asynchronen Kommunikation zwischen Services, S3 für statische Assets via CloudFront und DynamoDB-Zugriffsmustern.',
+      en: 'I’m building Yamiat to create fictional worlds and play in them. I wrote the application, designed its data model and built its deployment pipeline.',
+      de: 'Mit Yamiat möchte ich eigene Welten erschaffen und darin spielen. Ich habe die Anwendung geschrieben, das Datenmodell entworfen und die Deployment-Pipeline aufgebaut.',
     },
     operations: {
-      en: 'Operated on AWS for five years, then migrated to a self-operated Kubernetes platform in 2025; continuously developed in production since 2020.',
-      de: 'Fünf Jahre auf AWS betrieben und 2025 auf eine selbst betriebene Kubernetes-Plattform migriert; seit 2020 kontinuierlich produktiv weiterentwickelt.',
+      en: 'I ran it on AWS for five years before moving it to my Kubernetes cluster in 2025.',
+      de: 'Nach fünf Jahren auf AWS ist Yamiat 2025 auf meinen Kubernetes-Cluster umgezogen.',
     },
     highlights: {
-      en: [],
-      de: [],
+      en: ['SQS/SNS messaging between services and S3 static asset hosting via CloudFront'],
+      de: ['SQS/SNS zur asynchronen Kommunikation zwischen Services und S3 für statische Assets via CloudFront'],
     },
     technologies: [
       'aws',
@@ -153,16 +135,12 @@ export const labItems: LabItem[] = [
       de: 'Agent-Tooling & MCP',
     },
     description: {
-      en: 'The workflow behind my daily AI usage: a custom MCP server, skills and extensions for coding agents, and deterministic tooling around AI output — built and used daily, not demoed.',
-      de: 'Der Unterbau meiner täglichen KI-Nutzung: ein eigener MCP-Server, Skills und Extensions für Coding-Agents und deterministisches Tooling rund um KI-Output – täglich im Einsatz, nicht nur Demo.',
+      en: 'I use separate working copies so I can inspect an agent’s changes without interrupting my own work.',
+      de: 'Mit getrennten Arbeitskopien kann ich die Änderungen eines Agenten prüfen, ohne meine laufende Arbeit zu unterbrechen.',
     },
     ownership: {
-      en: 'I build and maintain the MCP server, agent skills, extensions, and deterministic checks around generated work.',
-      de: 'Ich entwickle und pflege den MCP-Server, Agent-Skills, Extensions und deterministische Prüfungen rund um generierte Arbeit.',
-    },
-    clientRelevance: {
-      en: 'The system makes AI-assisted delivery bounded, inspectable, and reviewable instead of treating model output as an unchecked result.',
-      de: 'Das System macht KI-gestützte Delivery begrenzt, einsehbar und überprüfbar, statt Modell-Output ungeprüft als Ergebnis zu übernehmen.',
+      en: 'I build and maintain an MCP server, skills and extensions for the coding agents I use every day.',
+      de: 'Ich entwickle und pflege einen MCP-Server, Skills und Erweiterungen für die Coding-Agents, mit denen ich täglich arbeite.',
     },
     operations: {
       en: 'Used in daily engineering work with human review before changes are accepted.',

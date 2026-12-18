@@ -1,74 +1,56 @@
 import { createIntl } from 'react-intl';
 import { describe, expect, it } from 'vitest';
-import type { Locale } from '@/lib/locale';
 import deMessages from '@/messages/de.json';
 import enMessages from '@/messages/en.json';
 import { projects } from '../projects';
 import { buildDouglasWorkCase } from './douglas-case';
+import { buildPrintCv } from './print-cv-data';
 import { buildProjectDossier } from './project-dossier';
 import { cvRecommendation } from './recommendation';
 
-const intlFor = (locale: Locale) =>
-  createIntl({ locale, messages: (locale === 'de' ? deMessages : enMessages) as Record<string, string> });
-
 describe('buildProjectDossier', () => {
-  it('builds a stable, parseable English dossier from shared profile and project sources', () => {
-    const dossier = buildProjectDossier(projects, 'en', intlFor('en'));
+  it.each(['en', 'de'] as const)('keeps contact and availability above the chronological record (%s)', locale => {
+    const messages = locale === 'de' ? deMessages : enMessages;
+    const intl = createIntl({ locale, messages });
+    const dossier = buildProjectDossier(projects, locale, intl);
 
-    expect(dossier).toMatch(/^# Project dossier: Martin Trenker\n/);
-    expect(dossier).toContain('- Document format: UTF-8 Markdown');
-    expect(dossier).toContain('- Role titles: Technical Lead; Solutions Architect');
-    expect(dossier).toContain('- Availability: Available');
-    expect(dossier).toContain('- Location and work model: Munich and remote DACH');
-    expect(dossier).toContain('- Languages: German and English');
-    expect(dossier).toContain('- Utilization: 2–5 days/week');
-    expect(dossier.indexOf('## Summary')).toBeGreaterThan(dossier.indexOf('## Profile'));
-    expect(dossier.indexOf('## Summary')).toBeLessThan(dossier.indexOf('## Core skills'));
-    expect(dossier).toContain(enMessages['work.about.p1']);
-    expect(dossier).toContain(`> ${cvRecommendation.excerpt}`);
-    expect(dossier).toContain(`> Christoph Meier, Product Owner, Douglas · LinkedIn recommendation, August 7, 2026: ${cvRecommendation.sourceUrl}`);
-    expect(dossier).toContain('- Own systems · self-funded: A production platform I run myself.');
-    expect(dossier).toContain('## Core skills');
-    expect(dossier).toContain('## Recent projects');
-    expect(dossier.indexOf('### 1. Douglas GmbH')).toBeLessThan(dossier.indexOf('### 2. Oetker Digital GmbH'));
-    expect(dossier.indexOf('### 2. Oetker Digital GmbH')).toBeLessThan(dossier.indexOf('### 3. Fielmann AG'));
-    expect(dossier).toContain('## Sectors');
-    expect(dossier).toContain('## Contact');
-    expect(dossier).toContain('info@clean.dev: mailto:info@clean.dev');
-    expect(dossier).toContain('## Full project history');
-    expect(dossier).toContain('## Current hands-on systems');
-    expect(dossier).toContain('issue-scoped agent → isolated worktree → deterministic test and build gates → human-reviewed pull request');
+    expect(new TextDecoder().decode(new TextEncoder().encode(dossier))).toBe(dossier);
+    expect(dossier.startsWith(locale === 'en' ? '# Project dossier: Martin Trenker' : '# Projektdossier: Martin Trenker')).toBe(true);
+    expect(dossier).toContain('UTF-8 Markdown');
+    expect(dossier).toContain('Technical Lead; Solutions Architect');
+    expect(dossier).toContain(messages['work.about.p1']);
+    expect(dossier).toContain(locale === 'en' ? 'Availability: Available' : 'Verfügbarkeit: Verfügbar');
+    expect(dossier).toContain(locale === 'en' ? 'Munich and remote DACH' : 'München und remote im DACH-Raum');
+    expect(dossier).toContain(locale === 'en' ? 'German and English' : 'Deutsch und Englisch');
+    expect(dossier).toContain(locale === 'en' ? '2–5 days/week' : '2–5 Tage/Woche');
+    expect(dossier).toContain('[info@clean.dev](mailto:info@clean.dev)');
+    expect(dossier.indexOf('mailto:')).toBeLessThan(dossier.indexOf('### Douglas GmbH'));
+    const douglas = dossier.split('### Douglas GmbH')[1].split('### Oetker Digital GmbH')[0];
+    expect(douglas).toContain(`> “${cvRecommendation.excerpt}”`);
+    expect(douglas).toContain(`[Christoph Meier](${cvRecommendation.sourceUrl}), Product Owner, Douglas`);
+    expect(dossier.split(cvRecommendation.excerpt)).toHaveLength(2);
+    expect(dossier).not.toMatch(/Measured fact|Unmeasured observation|Gemessener Fakt|Unquantifizierte Beobachtung/);
   });
 
-  it('keeps the German dossier equivalent in structure and preserves UTF-8 content', () => {
-    const dossier = buildProjectDossier(projects, 'de', intlFor('de'));
-    const roundTripped = new TextDecoder('utf-8').decode(new TextEncoder().encode(dossier));
-
-    expect(roundTripped).toBe(dossier);
-    expect(dossier).toMatch(/^# Projektdossier: Martin Trenker\n/);
-    expect(dossier).toContain('- Rollen: Technical Lead; Solutions Architect');
-    expect(dossier).toContain('- Verfügbarkeit: Verfügbar');
-    expect(dossier).toContain('- Standort und Arbeitsmodell: München und remote im DACH-Raum');
-    expect(dossier).toContain('- Sprachen: Deutsch und Englisch');
-    expect(dossier).toContain('- Auslastung: 2–5 Tage/Woche');
-    expect(dossier.indexOf('## Kurzprofil')).toBeLessThan(dossier.indexOf('## Kernkompetenzen'));
-    expect(dossier).toContain(deMessages['work.about.p1']);
-    // The quote stays in its original English; only the source label is localized.
-    expect(dossier).toContain(`> ${cvRecommendation.excerpt}`);
-    expect(dossier).toContain('LinkedIn-Empfehlung vom 7. August 2026');
-    expect(dossier).toContain('## Aktuelle Projekte');
-    expect(dossier).toContain('### 1. Douglas GmbH');
-    expect(dossier).toContain('### 2. Oetker Digital GmbH');
-    expect(dossier).toContain('### 3. Fielmann AG');
-    expect(dossier).toContain('## Aktuelle Hands-on-Systeme');
-    expect(dossier).toContain('Überprüfbares Workflow-Beispiel');
-  });
-
-  it.each(['en', 'de'] as const)('explains the Douglas API decision once, after the mandate (%s)', (locale) => {
-    const dossier = buildProjectDossier(projects, locale, intlFor(locale));
-    const { decision, mandate } = buildDouglasWorkCase(projects, locale);
-
-    expect(dossier.split(decision.body)).toHaveLength(2);
-    expect(dossier.indexOf(`#### ${decision.heading}\n\n${decision.body}`)).toBeGreaterThan(dossier.indexOf(mandate));
+  it.each(['en', 'de'] as const)('lists every project and system once with the complete stack (%s)', locale => {
+    const intl = createIntl({ locale, messages: locale === 'de' ? deMessages : enMessages });
+    const dossier = buildProjectDossier(projects, locale, intl);
+    const cv = buildPrintCv(projects, locale, intl);
+    const entries = [...cv.entries, ...cv.labEntries];
+    expect(dossier.match(/^### .+$/gm)).toEqual(entries.map(entry => `### ${entry.name}`));
+    for (const entry of entries) {
+      expect(dossier).toContain(entry.description);
+      expect(dossier).toContain(entry.technologies);
+      if (!entry.dossierGroups) {
+        for (const highlight of entry.highlights) expect(dossier).toContain(highlight);
+      }
+    }
+    const work = buildDouglasWorkCase(projects, locale);
+    for (const group of work.dossierGroups) {
+      expect(dossier).toContain(`#### ${group.heading}`);
+      for (const statement of group.highlights) expect(dossier.split(statement)).toHaveLength(2);
+    }
+    expect(dossier).toContain(locale === 'en' ? 'isolated worktree' : 'isolierter Worktree');
+    expect(dossier).not.toMatch(/undefined|\bwork\.[a-z]/);
   });
 });

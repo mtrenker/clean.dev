@@ -125,9 +125,6 @@ const ProofEvidenceGroup = ({ label, items }: { label: string; items: string[] }
 
 const ProofBand = ({ intl, locale, projects }: Pick<LandingPageProps, 'intl' | 'locale' | 'projects'>) => {
   const douglasCase = buildDouglasWorkCase(projects, locale);
-  // The unified API Martin personally shipped and the runtime configuration it made
-  // possible: the two ownership statements that say what changed for the business.
-  const personalOwnership = douglasCase.personalOwnership.slice(0, 2);
 
   return (
     <section aria-labelledby="home-proof-heading" className="border-b border-[var(--site-rule)] bg-[var(--site-panel)]">
@@ -174,7 +171,7 @@ const ProofBand = ({ intl, locale, projects }: Pick<LandingPageProps, 'intl' | '
             </p>
 
             <div className="mt-7 grid gap-7 border-t border-[var(--site-rule)] pt-6 md:grid-cols-2 md:gap-10">
-              <ProofEvidenceGroup label={msg(intl, 'work.case.personalOwnership')} items={personalOwnership} />
+              <ProofEvidenceGroup label={msg(intl, 'work.case.personalOwnership')} items={douglasCase.personalOwnership} />
               <ProofEvidenceGroup label={msg(intl, 'work.case.teamContribution')} items={douglasCase.teamContribution} />
             </div>
 

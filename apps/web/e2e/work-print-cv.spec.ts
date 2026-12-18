@@ -6,6 +6,7 @@ import { SUPPORTED_LOCALES, type Locale } from '../src/lib/locale';
 import deMessages from '../src/messages/de.json';
 import enMessages from '../src/messages/en.json';
 import { cvRecommendation } from '../src/app/work/recommendation';
+import { formatTechnologies } from '../src/app/work/technology-names';
 import { inspectPdf, searchablePdfText } from './helpers/pdf';
 
 const MESSAGES: Record<Locale, Record<string, string>> = { en: enMessages, de: deMessages };
@@ -44,7 +45,7 @@ test.describe('work print CV', () => {
       const yamiat = labItems.find((item) => item.id === 'yamiat')!;
       const platform = labItems.find((item) => item.id === 'k8s-platform');
       expect(platform, 'k8s-platform lab record').toBeDefined();
-      expect(text).toContain(yamiat.clientRelevance[locale]);
+      expect(text).toContain(yamiat.ownership[locale]);
       await expect(printDocument.locator('[data-print-certifications]')).toContainText('AWS Certified Developer');
       // The complete chronology remains present, with Douglas represented as
       // one progression-based engagement instead of two repeated entries.
@@ -56,7 +57,9 @@ test.describe('work print CV', () => {
       expect(text.toLocaleLowerCase(locale)).toContain(douglasCase.role.toLocaleLowerCase(locale));
       expect(text).toContain(douglasCase.mandate);
       expect(text.match(/Douglas GmbH/g)).toHaveLength(1);
-      for (const step of douglasCase.progression) expect(text).toContain(step.body);
+      for (const highlight of douglasCase.highlights) expect(text).toContain(highlight);
+      await expect(printDocument.locator('blockquote[cite]')).toHaveCount(1);
+      expect(text).toContain('Christoph Meier, Product Owner, Douglas');
 
       // Firefox/Cairo used to outline the Google Fonts version of Source Sans 3.
       // Check the static print face in both engines, including every used weight.
@@ -79,7 +82,7 @@ test.describe('work print CV', () => {
       expect(exported.fonts).toMatch(/SourceSans3-Regular\s+CID TrueType/);
       expect(exported.fonts).toMatch(/SourceSans3-Semibold\s+CID TrueType/i);
       const searchable = searchablePdfText(exported.text);
-      expect(searchable).toContain(searchablePdfText(yamiat.clientRelevance[locale]));
+      expect(searchable).toContain(searchablePdfText(yamiat.ownership[locale]));
       const labPage = exported.text.split('\f').find((text) => (
         searchablePdfText(text).includes(searchablePdfText(labItems[0].title[locale]))
       ));
@@ -87,25 +90,28 @@ test.describe('work print CV', () => {
       for (const item of labItems) {
         for (const value of [
           item.title[locale], item.description[locale], item.ownership[locale],
-          item.clientRelevance[locale], item.operations[locale],
-          ...item.highlights[locale], ...(item.workflowExample ? [item.workflowExample[locale]] : []),
-          item.technologies.join(' · '),
+          ...item.highlights[locale], item.workflowExample?.[locale] ?? item.operations[locale],
+          formatTechnologies(item.technologies),
         ]) {
           expect(searchablePdfText(labPage!)).toContain(searchablePdfText(value));
         }
       }
-      // Page one carries the opening narrative, one attributed recommendation
-      // and the attributed examples; the history still starts on its own sheet.
-      const [firstPage, secondPage] = exported.text.split('\f').map(searchablePdfText);
+      const pages = exported.text.split('\f').filter(text => text.trim()).map(searchablePdfText);
       const messages: Record<string, string> = MESSAGES[locale];
+      expect(pages).toHaveLength(4);
+      const [firstPage, secondPage, earlierPage, systemsPage] = pages;
+      expect(earlierPage).toContain(searchablePdfText(messages['work.print.earlier']));
+      expect(earlierPage).toContain(searchablePdfText(messages['work.certs.note']));
+      expect(systemsPage).toContain(searchablePdfText(messages['work.lab.heading']));
       for (const expected of [
-        messages['work.about.p1'],
         cvRecommendation.excerpt,
         cvRecommendation.author,
+        messages['work.about.p1'],
+        messages['work.about.p2'],
+        messages['work.case.douglas.team'],
         messages['work.examples.heading'],
-        // Print capitalises these list fragments, so match from the second letter.
-        douglasCase.summary.slice(1),
-        douglasCase.inHouseService.slice(1),
+        douglasCase.summary,
+        douglasCase.inHouseService,
         platform!.ownership[locale],
       ]) {
         expect(firstPage).toContain(searchablePdfText(expected));
@@ -122,10 +128,9 @@ test.describe('work print CV', () => {
         expect(searchable).toContain(searchablePdfText(project.company ?? project.industry?.[locale] ?? project.id));
         expect(searchable).toContain(searchablePdfText(project.description[locale]));
       }
-      for (const step of douglasCase.progression) {
-        expect(searchable).toContain(searchablePdfText(step.body));
+      for (const highlight of douglasCase.highlights) {
+        expect(secondPage).toContain(searchablePdfText(highlight));
       }
-      expect(searchable).toContain(searchablePdfText(douglasCase.decision.body));
     });
   }
 });

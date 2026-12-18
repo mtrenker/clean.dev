@@ -4,7 +4,6 @@ import { labItems } from '../lab';
 import { projects } from '../projects';
 import { buildDouglasWorkCase } from './douglas-case';
 import { buildPrintCv, printCvTechnologies, recentTechnologies } from './print-cv-data';
-import { cvRecommendation } from './recommendation';
 import type { Locale } from '@/lib/locale';
 import enMessages from '@/messages/en.json';
 import deMessages from '@/messages/de.json';
@@ -20,13 +19,7 @@ describe('buildPrintCv', () => {
     expect(cv.entries[0].name).toBe('Douglas GmbH');
     expect(cv.entries[0].period).toBe('Jan 2024 – Jul 2026');
     expect(cv.entries[0].role).toBe('React Expert → Technical Lead → Solutions Architect');
-    expect(cv.entries[0].highlightGroups?.map((group) => group.heading)).toEqual([
-      'Role progression',
-      'Why a separate C#/.NET API',
-      'Personal ownership',
-      'Outcomes and evidence',
-      'Team delivery and contribution',
-    ]);
+    expect(cv.entries[0].highlights).toEqual(buildDouglasWorkCase(projects, 'en').highlights);
     expect(cv.entries.filter((entry) => entry.name === 'Douglas GmbH')).toHaveLength(1);
     expect(cv.entries.at(-1)?.name).toBe('Siemens AG');
     expect(cv.entries.at(-1)?.period).toBe('2008 – 2009');
@@ -47,11 +40,10 @@ describe('buildPrintCv', () => {
       const staticText = [
         cv.docLabel, cv.updatedLabel, cv.name, cv.subtitle, cv.photoAlt,
         cv.contactHeading, cv.examplesHeading, cv.examplesMeta,
-        cv.technologiesHeading, cv.historyHeading, cv.historyMeta,
+        cv.technologiesHeading, cv.historyHeading, cv.earlierHeading,
         cv.availabilityLabel, cv.availabilityText,
         cv.labHeading, cv.labMeta, cv.certsNote,
         ...cv.about,
-        cv.recommendation.source,
         cv.experience,
         ...cv.examples.flatMap((example) => [example.label, example.heading, example.body]),
       ];
@@ -67,11 +59,10 @@ describe('buildPrintCv', () => {
     const cv = buildPrintCv(projects, locale, intlFor(locale));
     const douglas = buildDouglasWorkCase(projects, locale);
     const platform = labItems.find((item) => item.id === 'k8s-platform')!;
-    const sentence = (text: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 
     expect(cv.examples.map((example) => example.body)).toEqual([
-      sentence(douglas.summary),
-      sentence(douglas.inHouseService),
+      douglas.summary,
+      douglas.inHouseService,
       platform.ownership[locale],
     ]);
     expect(cv.examples.map((example) => example.label)).toEqual(locale === 'en'
@@ -79,20 +70,10 @@ describe('buildPrintCv', () => {
       : ['Douglas · Kundenprojekt', 'Douglas · Kundenprojekt', 'Eigene Systeme · selbst finanziert']);
   });
 
-  it.each([
-    ['en', 'LinkedIn recommendation, August 7, 2026'],
-    ['de', 'LinkedIn-Empfehlung vom 7. August 2026'],
-  ] as const)('quotes the recommendation in its original English with attribution (%s)', (locale, source) => {
-    const { recommendation } = buildPrintCv(projects, locale, intlFor(locale));
-
-    expect(recommendation).toEqual({
-      excerpt: cvRecommendation.excerpt,
-      lang: 'en',
-      author: 'Christoph Meier',
-      role: 'Product Owner, Douglas',
-      source,
-      href: 'https://www.linkedin.com/in/martin-trenker-193449291/details/recommendations/',
-    });
+  it.each(['en', 'de'] as const)('keeps the first page readable without raw technology tags (%s)', (locale) => {
+    const cv = buildPrintCv(projects, locale, intlFor(locale));
+    expect(cv.technologies).toContain('.NET · C# · GraphQL · REST · TypeScript · Node.js');
+    expect(cv.technologies).toContain('AWS (2020–2025) · AWS CDK · Lambda · DynamoDB');
   });
 
   it('localizes project fields and city names', () => {
@@ -107,9 +88,9 @@ describe('buildPrintCv', () => {
   it.each(['en', 'de'] as const)('includes Yamiat messaging and asset-hosting evidence (%s)', (locale) => {
     const cv = buildPrintCv(projects, locale, intlFor(locale));
     const yamiat = cv.labEntries.find((entry) => entry.id === 'yamiat')!;
-    const evidence = yamiat.highlightGroups!.flatMap((group) => group.highlights).join(' ');
+    const evidence = yamiat.highlights.join(' ');
 
-    for (const technology of ['sqs', 'sns', 's3', 'cloudfront']) {
+    for (const technology of ['SQS', 'SNS', 'S3', 'CloudFront']) {
       expect(yamiat.technologies.split(' · ')).toContain(technology);
     }
     expect(evidence).toContain(locale === 'en'
