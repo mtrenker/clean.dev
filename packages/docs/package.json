@@ -32,7 +32,7 @@
   },
   "dependencies": {
     "@platejs/basic-nodes": "^53.0.0",
-    "platejs": "^53.2.1"
+    "platejs": "^53.5.8"
   },
   "devDependencies": {
     "@cleandev/eslint-config": "workspace:*",
